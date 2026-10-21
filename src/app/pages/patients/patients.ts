@@ -5,14 +5,17 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
 import { DialogModule } from 'primeng/dialog';
+import { FloatLabelModule } from 'primeng/floatlabel';
 import { PatientService } from '../../services/patient.service';
 import { Paciente } from '../../models/paciente.model';
 import { PacienteRequest } from '../../models/paciente-request.model';
+import { DatePickerModule } from 'primeng/datepicker';
+import { FluidModule } from 'primeng/fluid';
 
 @Component({
     selector: 'app-patients',
     standalone: true,
-    imports: [CommonModule, FormsModule, ButtonModule, InputTextModule, TableModule, DialogModule],
+    imports: [CommonModule, FormsModule, ButtonModule, InputTextModule, TableModule, DialogModule, FloatLabelModule, DatePickerModule, FluidModule],
     templateUrl: './patients.html'
 })
 export class Patients {

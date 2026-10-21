@@ -1,33 +1,100 @@
 <div class="card">
     <div class="flex justify-between items-center mb-4">
-        <div><h2 class="text-xl font-semibold m-0">Pacientes</h2><p class="text-surface-500 m-0">Registro y seguimiento de pacientes.</p></div>
+        <div>
+            <h2 class="text-xl font-semibold m-0">Pacientes</h2>
+            <p class="text-surface-500 m-0">Registro y seguimiento de pacientes.</p>
+        </div>
         <p-button label="Nuevo paciente" icon="bi bi-plus-lg" (onClick)="openCreate()" />
     </div>
     <div class="flex flex-wrap gap-2 mb-4">
         <input pInputText placeholder="Buscar por cédula" [(ngModel)]="cedulaSearch" (keyup.enter)="searchById()" />
         <p-button label="Buscar cédula" icon="bi bi-search" [outlined]="true" (onClick)="searchById()" />
-        <input pInputText placeholder="Buscar por apellidos" [(ngModel)]="lastNameSearch" (keyup.enter)="searchByLastName()" />
+        <input pInputText placeholder="Buscar por apellidos" [(ngModel)]="lastNameSearch"
+            (keyup.enter)="searchByLastName()" />
         <p-button label="Buscar apellidos" icon="bi bi-search" [outlined]="true" (onClick)="searchByLastName()" />
         <p-button label="Ver todos" severity="secondary" [text]="true" (onClick)="load()" />
     </div>
     <p-dialog header="Nuevo paciente" [(visible)]="showForm" [modal]="true" [style]="{ width: 'min(42rem, 95vw)' }">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <input pInputText placeholder="Cédula" [(ngModel)]="form.cedula" />
-            <input pInputText placeholder="Nombres" [(ngModel)]="form.nombres" />
-            <input pInputText placeholder="Apellidos" [(ngModel)]="form.apellidos" />
-            <input pInputText type="date" [(ngModel)]="form.fechaNacimiento" />
-            <input pInputText placeholder="Teléfono" [(ngModel)]="form.telefono" />
-            <input pInputText placeholder="Correo" [(ngModel)]="form.email" />
-            <input pInputText placeholder="Dirección" [(ngModel)]="form.direccion" />
-            <div class="md:col-span-2 flex justify-end gap-2">
+        <!-- p-fluid le indica a PrimeNG que estire todos sus componentes hijos internos al 100% de ancho -->
+        <p-fluid class="grid grid-cols-1 md:grid-cols-2 gap-4 p-2">
+
+            <p-floatlabel variant="on" class="w-full">
+                <input pInputText id="cedula" [(ngModel)]="form.cedula" autocomplete="off" class="w-full" />
+                <label for="cedula">Cédula</label>
+            </p-floatlabel>
+
+            <p-floatlabel variant="on" class="w-full">
+                <input pInputText id="nombres" [(ngModel)]="form.nombres" autocomplete="off" class="w-full" />
+                <label for="nombres">Nombres</label>
+            </p-floatlabel>
+
+            <p-floatlabel variant="on" class="w-full">
+                <input pInputText id="apellidos" [(ngModel)]="form.apellidos" autocomplete="off" class="w-full" />
+                <label for="apellidos">Apellidos</label>
+            </p-floatlabel>
+
+            <!-- Componente p-datepicker perfectamente integrado a la rejilla -->
+            <p-floatlabel variant="on" class="w-full">
+                <p-datepicker id="fechaNacimiento" [(ngModel)]="form.fechaNacimiento" dateFormat="dd/mm/yy"
+                    [showIcon]="true" iconDisplay="input" inputId="fechaNacimiento" styleClass="w-full"
+                    inputStyleClass="w-full" appendTo="body">
+                </p-datepicker>
+                <label for="fechaNacimiento">Fecha de nacimiento</label>
+            </p-floatlabel>
+
+            <p-floatlabel variant="on" class="w-full">
+                <input pInputText id="telefono" [(ngModel)]="form.telefono" autocomplete="off" class="w-full" />
+                <label for="telefono">Teléfono</label>
+            </p-floatlabel>
+
+            <p-floatlabel variant="on" class="w-full">
+                <input pInputText id="email" [(ngModel)]="form.email" autocomplete="off" class="w-full" />
+                <label for="email">Correo</label>
+            </p-floatlabel>
+
+            <!-- Dirección expandida al total de las dos columnas de Tailwind para mejor estética visual -->
+            <p-floatlabel variant="on" class="w-full md:col-span-2">
+                <input pInputText id="direccion" [(ngModel)]="form.direccion" autocomplete="off" class="w-full" />
+                <label for="direccion">Dirección</label>
+            </p-floatlabel>
+
+            <!-- Botones inferiores alineados a la derecha -->
+            <div class="md:col-span-2 flex justify-end gap-2 mt-2">
                 <p-button label="Cancelar" severity="secondary" [outlined]="true" (onClick)="showForm = false" />
                 <p-button label="Guardar" icon="bi bi-check-lg" (onClick)="create()" />
             </div>
-        </div>
+        </p-fluid>
     </p-dialog>
+
+
     <p-table [value]="patients" [loading]="loading" responsiveLayout="scroll">
-        <ng-template #header><tr><th>Cédula</th><th>Paciente</th><th>Teléfono</th><th>Estado</th><th></th></tr></ng-template>
-        <ng-template #body let-item><tr><td>{{ item.cedula }}</td><td>{{ item.nombres }} {{ item.apellidos }}</td><td>{{ item.telefono }}</td><td>{{ item.estado }}</td><td><p-button icon="bi bi-play-fill" [text]="true" severity="success" (onClick)="changeStatus(item, 'en-tratamiento')" /></td></tr></ng-template>
-        <ng-template #emptymessage><tr><td colspan="5">No hay pacientes registrados.</td></tr></ng-template>
+        <ng-template #header>
+            <tr>
+                <th>Orden</th>
+                <th>Cédula</th>
+                <th>Nombre</th>
+                <th>Teléfono</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </ng-template>
+        <ng-template #body let-item let-rowIndex="rowIndex">
+            <tr>
+                <td>{{ rowIndex + 1 }}</td>
+                <td>{{ item.cedula }}</td>
+                <td>{{ item.nombres }} {{ item.apellidos }}</td>
+                <td>{{ item.telefono }}</td>
+                <td>{{ item.estado }}</td>
+                <td>
+                    <p-button icon="bi bi-play-fill" [text]="true" severity="success"
+                        (onClick)="changeStatus(item, 'en-tratamiento')" />
+                </td>
+            </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+            <tr>
+                <td colspan="5">No hay pacientes registrados.</td>
+            </tr>
+        </ng-template>
     </p-table>
 </div>
