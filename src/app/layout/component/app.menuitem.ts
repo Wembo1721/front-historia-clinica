@@ -17,7 +17,7 @@ import { filter } from 'rxjs/operators';
                 <i [ngClass]="item().icon" class="layout-menuitem-icon"></i>
                 <span class="layout-menuitem-text">{{ item().label }}</span>
                 @if (hasChildren()) {
-                    <i class="pi pi-fw pi-angle-down layout-submenu-toggler"></i>
+                    <i class="bi bi-chevron-down layout-submenu-toggler"></i>
                 }
             </a>
         }
@@ -42,7 +42,7 @@ import { filter } from 'rxjs/operators';
                 <i [ngClass]="item().icon" class="layout-menuitem-icon"></i>
                 <span class="layout-menuitem-text">{{ item().label }}</span>
                 @if (hasChildren()) {
-                    <i class="pi pi-fw pi-angle-down layout-submenu-toggler"></i>
+                    <i class="bi bi-chevron-down layout-submenu-toggler"></i>
                 }
             </a>
         }
