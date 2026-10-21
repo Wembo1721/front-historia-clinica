@@ -15,9 +15,7 @@
         <p-button label="Ver todos" severity="secondary" [text]="true" (onClick)="load()" />
     </div>
     <p-dialog header="Nuevo paciente" [(visible)]="showForm" [modal]="true" [style]="{ width: 'min(42rem, 95vw)' }">
-        <!-- p-fluid le indica a PrimeNG que estire todos sus componentes hijos internos al 100% de ancho -->
         <p-fluid class="grid grid-cols-1 md:grid-cols-2 gap-4 p-2">
-
             <p-floatlabel variant="on" class="w-full">
                 <input pInputText id="cedula" [(ngModel)]="form.cedula" autocomplete="off" class="w-full" />
                 <label for="cedula">Cédula</label>
@@ -33,7 +31,6 @@
                 <label for="apellidos">Apellidos</label>
             </p-floatlabel>
 
-            <!-- Componente p-datepicker perfectamente integrado a la rejilla -->
             <p-floatlabel variant="on" class="w-full">
                 <p-datepicker id="fechaNacimiento" [(ngModel)]="form.fechaNacimiento" dateFormat="dd/mm/yy"
                     [showIcon]="true" iconDisplay="input" inputId="fechaNacimiento" styleClass="w-full"
@@ -48,17 +45,17 @@
             </p-floatlabel>
 
             <p-floatlabel variant="on" class="w-full">
-                <input pInputText id="email" [(ngModel)]="form.email" autocomplete="off" class="w-full" />
-                <label for="email">Correo</label>
+                <input pInputText type="email" id="email" name="email" #email="ngModel" [(ngModel)]="form.email"
+                    autocomplete="off" class="w-full" required email
+                    [invalid]="email.invalid && (email.dirty || email.touched)" />
+                <label for="email">Correo electrónico</label>
             </p-floatlabel>
 
-            <!-- Dirección expandida al total de las dos columnas de Tailwind para mejor estética visual -->
             <p-floatlabel variant="on" class="w-full md:col-span-2">
                 <input pInputText id="direccion" [(ngModel)]="form.direccion" autocomplete="off" class="w-full" />
                 <label for="direccion">Dirección</label>
             </p-floatlabel>
 
-            <!-- Botones inferiores alineados a la derecha -->
             <div class="md:col-span-2 flex justify-end gap-2 mt-2">
                 <p-button label="Cancelar" severity="secondary" [outlined]="true" (onClick)="showForm = false" />
                 <p-button label="Guardar" icon="bi bi-check-lg" (onClick)="create()" />
@@ -86,8 +83,8 @@
                 <td>{{ item.telefono }}</td>
                 <td>{{ item.estado }}</td>
                 <td>
-                    <p-button icon="bi bi-play-fill" [text]="true" severity="success"
-                        (onClick)="changeStatus(item, 'en-tratamiento')" />
+                    <p-button icon="bi bi-play-fill" [text]="true" severity="success" pTooltip="Cerrar sesión" 
+                        tooltipPosition="left" (onClick)="changeStatus(item, 'en-tratamiento')" />
                 </td>
             </tr>
         </ng-template>

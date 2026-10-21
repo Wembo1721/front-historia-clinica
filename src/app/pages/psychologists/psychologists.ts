@@ -8,11 +8,13 @@ import { DialogModule } from 'primeng/dialog';
 import { PsychologistService } from '../../services/psychologist.service';
 import { Psicologo } from '../../models/psicologo.model';
 import { PsicologoRequest } from '../../models/psicologo-request.model';
+import { FluidModule } from 'primeng/fluid';
+import { FloatLabelModule } from 'primeng/floatlabel';
 
 @Component({
     selector: 'app-psychologists',
     standalone: true,
-    imports: [CommonModule, FormsModule, ButtonModule, InputTextModule, TableModule, DialogModule],
+    imports: [CommonModule, FormsModule, ButtonModule, InputTextModule, TableModule, DialogModule, FluidModule, FloatLabelModule],
     templateUrl: './psychologists.html'
 })
 export class Psychologists {

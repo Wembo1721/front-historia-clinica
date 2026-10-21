@@ -65,7 +65,7 @@ import { AppConfigurator } from './app.configurator';
                         type="button" 
                         class="layout-topbar-action" 
                         pTooltip="Cerrar sesión" 
-                        tooltipPosition="bottom" 
+                        tooltipPosition="left" 
                         (click)="confirmarLogout()"> 
                         <i class="bi bi-box-arrow-right"></i> 
                         <span>Cerrar sesión</span> 
@@ -74,7 +74,6 @@ import { AppConfigurator } from './app.configurator';
             </div>
         </div>
     </div>
-    <!-- Ventana de confirmación -->
     <p-confirmDialog></p-confirmDialog>`
 })
 export class AppTopbar {
