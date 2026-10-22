@@ -1,4 +1,4 @@
-import { afterNextRender, ChangeDetectorRef, Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -11,14 +11,15 @@ import { Paciente } from '../../models/paciente.model';
 import { PacienteRequest } from '../../models/paciente-request.model';
 import { DatePickerModule } from 'primeng/datepicker';
 import { FluidModule } from 'primeng/fluid';
+import { UppercaseDirective } from '@/app/shared/directives/uppercase';
 
 @Component({
     selector: 'app-patients',
     standalone: true,
-    imports: [CommonModule, FormsModule, ButtonModule, InputTextModule, TableModule, DialogModule, FloatLabelModule, DatePickerModule, FluidModule],
+    imports: [CommonModule, FormsModule, ButtonModule, InputTextModule, TableModule, DialogModule, FloatLabelModule, DatePickerModule, FluidModule, UppercaseDirective],
     templateUrl: './patients.html'
 })
-export class Patients {
+export class Patients implements OnInit {
     private readonly patientService = inject(PatientService);
     private readonly changeDetector = inject(ChangeDetectorRef);
     patients: Paciente[] = [];
@@ -28,15 +29,17 @@ export class Patients {
     cedulaSearch = '';
     lastNameSearch = '';
 
-    constructor() {
-        afterNextRender(() => this.load());
+    ngOnInit(): void {
+        this.load(false);
     }
     openCreate(): void {
         this.form = { cedula: '', nombres: '', apellidos: '', fechaNacimiento: '', telefono: '', email: '', direccion: '', estado: 'ACTIVO', fechaCreacion: new Date().toISOString() };
         this.showForm = true;
     }
-    load(): void {
-        this.loading = true;
+    load(showLoading = true): void {
+        if (showLoading) {
+            this.loading = true;
+        }
         this.patientService.listPatients().subscribe({
             next: (items) => {
                 this.patients = items;
@@ -100,6 +103,6 @@ export class Patients {
         });
     }
     changeStatus(patient: Paciente, action: 'en-tratamiento' | 'alta' | 'activar'): void {
-        this.patientService.changePatientStatus(patient.idPa, action).subscribe(() => afterNextRender(() => this.load()));
+        this.patientService.changePatientStatus(patient.idPa, action).subscribe(() => this.load());
     }
 }

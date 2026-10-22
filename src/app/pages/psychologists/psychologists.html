@@ -10,15 +10,15 @@
         [modal]="true" [style]="{ width: 'min(42rem, 95vw)' }">
         <p-fluid class="grid grid-cols-1 md:grid-cols-2 gap-4 p-2">
             <p-floatlabel variant="on" class="w-full">
-                <input pInputText id="nombres" [(ngModel)]="form.nombres" autocomplete="off" class="w-full" />
+                <input pInputText id="nombres" appUppercase [(ngModel)]="form.nombres" autocomplete="off" class="w-full" />
                 <label for="nombres">Nombres</label>
             </p-floatlabel>
             <p-floatlabel variant="on" class="w-full">
-                <input pInputText id="apellidos" [(ngModel)]="form.apellidos" autocomplete="off" class="w-full" />
+                <input pInputText id="apellidos" appUppercase [(ngModel)]="form.apellidos" autocomplete="off" class="w-full" />
                 <label for="apellidos">Apellidos</label>
             </p-floatlabel>
             <p-floatlabel variant="on" class="w-full">
-                <input pInputText id="especialidad" [(ngModel)]="form.especialidad" autocomplete="off" class="w-full" />
+                <input pInputText id="especialidad" appUppercase [(ngModel)]="form.especialidad" autocomplete="off" class="w-full" />
                 <label for="especialidad">Especialidad</label>
             </p-floatlabel>
             <p-floatlabel variant="on" class="w-full">

@@ -1,32 +1,73 @@
 import { afterNextRender, ChangeDetectorRef, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { forkJoin } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
-import { InputNumberModule } from 'primeng/inputnumber';
+import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { TableModule } from 'primeng/table';
 import { DialogModule } from 'primeng/dialog';
 import { HistoryService } from '../../services/history.service';
+import { AppointmentService } from '../../services/appointment.service';
+import { PatientService } from '../../services/patient.service';
+import { PsychologistService } from '../../services/psychologist.service';
+import { Cita } from '../../models/cita.model';
 import { HistoriaClinica } from '../../models/historia-clinica.model';
 import { HistoriaRequest } from '../../models/historia-request.model';
+import { Paciente } from '../../models/paciente.model';
+import { Psicologo } from '../../models/psicologo.model';
+import { UppercaseDirective } from '@/app/shared/directives/uppercase';
+import { FloatLabelModule } from 'primeng/floatlabel';
 
 @Component({
     selector: 'app-histories',
     standalone: true,
-    imports: [CommonModule, FormsModule, ButtonModule, InputNumberModule, TextareaModule, TableModule, DialogModule],
+    imports: [CommonModule, FormsModule, ButtonModule, SelectModule, TextareaModule, TableModule, DialogModule, FloatLabelModule, UppercaseDirective],
     templateUrl: './histories.html'
 })
 export class Histories {
     private readonly historyService = inject(HistoryService);
+    private readonly appointmentService = inject(AppointmentService);
+    private readonly patientService = inject(PatientService);
+    private readonly psychologistService = inject(PsychologistService);
     private readonly changeDetector = inject(ChangeDetectorRef);
     histories: HistoriaClinica[] = [];
+    appointments: Cita[] = [];
+    patients: Paciente[] = [];
+    psychologists: Psicologo[] = [];
     loading = true;
+    lookupsLoading = true;
     editing = false;
     editingId: number | null = null;
     form: HistoriaRequest = this.emptyForm();
 
     constructor() {
-        afterNextRender(() => this.load());
+        afterNextRender(() => {
+            this.load();
+            this.loadLookups();
+        });
+    }
+    private loadLookups(): void {
+        this.lookupsLoading = true;
+        forkJoin({
+            appointments: this.appointmentService.listAppointments(),
+            patients: this.patientService.listPatients(),
+            psychologists: this.psychologistService.listPsychologists()
+        }).subscribe({
+            next: ({ appointments, patients, psychologists }) => {
+                this.appointments = appointments;
+                this.patients = patients;
+                this.psychologists = psychologists;
+            },
+            error: () => {
+                this.lookupsLoading = false;
+                this.changeDetector.markForCheck();
+            },
+            complete: () => {
+                this.lookupsLoading = false;
+                this.changeDetector.markForCheck();
+            }
+        });
     }
 
     load(): void {
@@ -45,6 +86,21 @@ export class Histories {
                 this.changeDetector.markForCheck();
             }
         });
+    }
+    patientName(id?: number): string {
+        if (!id) return '—';
+        const patient = this.patients.find((item) => item.idPa === id);
+        return patient ? `${patient.nombres} ${patient.apellidos}` : `Paciente #${id}`;
+    }
+    psychologistName(id?: number): string {
+        if (!id) return '—';
+        const psychologist = this.psychologists.find((item) => item.id === id);
+        return psychologist ? `${psychologist.nombres} ${psychologist.apellidos}` : `Psicólogo #${id}`;
+    }
+    appointmentLabel(id?: number): string {
+        if (!id) return 'Sin cita';
+        const appointment = this.appointments.find((item) => item.idCit === id);
+        return appointment ? `${appointment.fechaCita} — ${this.patientName(appointment.pacienteId)}` : `Cita #${id}`;
     }
     startCreate(): void { this.editingId = null; this.form = this.emptyForm(); this.editing = true; }
     startEdit(item: HistoriaClinica): void {

@@ -10,11 +10,12 @@ import { Psicologo } from '../../models/psicologo.model';
 import { PsicologoRequest } from '../../models/psicologo-request.model';
 import { FluidModule } from 'primeng/fluid';
 import { FloatLabelModule } from 'primeng/floatlabel';
+import { UppercaseDirective } from '@/app/shared/directives/uppercase';
 
 @Component({
     selector: 'app-psychologists',
     standalone: true,
-    imports: [CommonModule, FormsModule, ButtonModule, InputTextModule, TableModule, DialogModule, FluidModule, FloatLabelModule],
+    imports: [CommonModule, FormsModule, ButtonModule, InputTextModule, TableModule, DialogModule, FluidModule, FloatLabelModule, UppercaseDirective],
     templateUrl: './psychologists.html'
 })
 export class Psychologists {

@@ -1,34 +1,47 @@
 import { afterNextRender, ChangeDetectorRef, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { forkJoin } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { InputNumberModule } from 'primeng/inputnumber';
+import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { DialogModule } from 'primeng/dialog';
 import { AppointmentService } from '../../services/appointment.service';
+import { PatientService } from '../../services/patient.service';
+import { PsychologistService } from '../../services/psychologist.service';
 import { Cita } from '../../models/cita.model';
 import { CitaDetalle } from '../../models/cita-detalle.model';
 import { CitaRequest } from '../../models/cita-request.model';
+import { Paciente } from '../../models/paciente.model';
+import { Psicologo } from '../../models/psicologo.model';
 
 @Component({
     selector: 'app-appointments',
     standalone: true,
-    imports: [CommonModule, FormsModule, ButtonModule, InputTextModule, InputNumberModule, TableModule, DialogModule],
+    imports: [CommonModule, FormsModule, ButtonModule, InputTextModule, SelectModule, TableModule, DialogModule],
     templateUrl: './appointments.html'
 })
 export class Appointments {
     private readonly appointmentService = inject(AppointmentService);
+    private readonly patientService = inject(PatientService);
+    private readonly psychologistService = inject(PsychologistService);
     private readonly changeDetector = inject(ChangeDetectorRef);
     appointments: Cita[] = [];
+    patients: Paciente[] = [];
+    psychologists: Psicologo[] = [];
     detail: CitaDetalle | null = null;
     loading = true;
+    lookupsLoading = true;
     editing = false;
     editingId: number | null = null;
     form: CitaRequest = this.emptyForm();
 
     constructor() {
-        afterNextRender(() => this.load());
+        afterNextRender(() => {
+            this.load();
+            this.loadLookups();
+        });
     }
     load(): void {
         this.loading = true;
@@ -43,6 +56,26 @@ export class Appointments {
             },
             complete: () => {
                 this.loading = false;
+                this.changeDetector.markForCheck();
+            }
+        });
+    }
+    private loadLookups(): void {
+        this.lookupsLoading = true;
+        forkJoin({
+            patients: this.patientService.listPatients(),
+            psychologists: this.psychologistService.listPsychologists()
+        }).subscribe({
+            next: ({ patients, psychologists }) => {
+                this.patients = patients;
+                this.psychologists = psychologists;
+            },
+            error: () => {
+                this.lookupsLoading = false;
+                this.changeDetector.markForCheck();
+            },
+            complete: () => {
+                this.lookupsLoading = false;
                 this.changeDetector.markForCheck();
             }
         });
@@ -67,5 +100,13 @@ export class Appointments {
     }
     confirm(item: Cita): void { this.appointmentService.confirmAppointment(item.idCit).subscribe(() => this.load()); }
     cancel(item: Cita): void { this.appointmentService.cancelAppointment(item.idCit).subscribe(() => this.load()); }
+    patientName(id: number): string {
+        const patient = this.patients.find((item) => item.idPa === id);
+        return patient ? `${patient.nombres} ${patient.apellidos}` : `Paciente #${id}`;
+    }
+    psychologistName(id: number): string {
+        const psychologist = this.psychologists.find((item) => item.id === id);
+        return psychologist ? `${psychologist.nombres} ${psychologist.apellidos}` : `Psicólogo #${id}`;
+    }
     private emptyForm(): CitaRequest { return { pacienteId: 0, psicologoId: 0, fechaCreacion: new Date().toISOString(), fechaCita: '', estado: 'PENDIENTE', motivo: '', observacion: '', creadaPor: '' }; }
 }

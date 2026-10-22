@@ -5,19 +5,53 @@
     </div>
     <p-dialog [header]="editingId === null ? 'Nueva cita' : 'Editar cita'" [(visible)]="editing" [modal]="true" [style]="{ width: 'min(48rem, 95vw)' }">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <p-inputnumber placeholder="ID del paciente" [(ngModel)]="form.pacienteId" [useGrouping]="false" />
-            <p-inputnumber placeholder="ID del psicólogo" [(ngModel)]="form.psicologoId" [useGrouping]="false" />
+            <p-select
+                [options]="patients"
+                optionValue="idPa"
+                placeholder="Selecciona un paciente"
+                [filter]="true"
+                filterBy="nombres,apellidos,cedula"
+                [showClear]="true"
+                [loading]="lookupsLoading"
+                [(ngModel)]="form.pacienteId"
+                appendTo="body">
+                <ng-template #selectedItem let-patient>
+                    {{ patient.nombres }} {{ patient.apellidos }} — {{ patient.cedula }}
+                </ng-template>
+                <ng-template #item let-patient>
+                    <div>{{ patient.nombres }} {{ patient.apellidos }}</div>
+                    <small class="text-surface-500">Cédula: {{ patient.cedula }}</small>
+                </ng-template>
+            </p-select>
+            <p-select
+                [options]="psychologists"
+                optionValue="id"
+                placeholder="Selecciona un psicólogo"
+                [filter]="true"
+                filterBy="nombres,apellidos,especialidad"
+                [showClear]="true"
+                [loading]="lookupsLoading"
+                [(ngModel)]="form.psicologoId"
+                appendTo="body">
+                <ng-template #selectedItem let-psychologist>
+                    {{ psychologist.nombres }} {{ psychologist.apellidos }}
+                </ng-template>
+                <ng-template #item let-psychologist>
+                    <div>{{ psychologist.nombres }} {{ psychologist.apellidos }}</div>
+                    <small class="text-surface-500">{{ psychologist.especialidad }}</small>
+                </ng-template>
+            </p-select>
             <input pInputText type="datetime-local" [(ngModel)]="form.fechaCita" />
             <input pInputText placeholder="Estado" [(ngModel)]="form.estado" />
             <input pInputText placeholder="Motivo" [(ngModel)]="form.motivo" />
             <input pInputText placeholder="Creada por" [(ngModel)]="form.creadaPor" />
             <input pInputText class="md:col-span-2" placeholder="Observación" [(ngModel)]="form.observacion" />
-            <div class="flex gap-2"><p-button label="Guardar" icon="bi bi-check-lg" (onClick)="save()" /><p-button label="Cancelar" severity="secondary" [outlined]="true" (onClick)="editing = false" /></div>
+            <div class="flex gap-2"><p-button label="Guardar" icon="bi bi-check-lg" (onClick)="save()" [disabled]="lookupsLoading || !form.pacienteId || !form.psicologoId" /><p-button label="Cancelar" severity="secondary" [outlined]="true" (onClick)="editing = false" /></div>
         </div>
     </p-dialog>
     <p-table [value]="appointments" [loading]="loading" responsiveLayout="scroll">
         <ng-template #header><tr><th>Fecha</th><th>Paciente</th><th>Psicólogo</th><th>Estado</th><th>Motivo</th><th>Acciones</th></tr></ng-template>
-        <ng-template #body let-item><tr><td>{{ item.fechaCita | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ item.pacienteId }}</td><td>{{ item.psicologoId }}</td><td>{{ item.estado }}</td><td>{{ item.motivo }}</td><td class="flex gap-1"><p-button icon="bi bi-eye" [text]="true" (onClick)="showDetail(item)" /><p-button icon="bi bi-pencil" [text]="true" (onClick)="startEdit(item)" /><p-button icon="bi bi-check-lg" [text]="true" severity="success" (onClick)="confirm(item)" /><p-button icon="bi bi-x-lg" [text]="true" severity="danger" (onClick)="cancel(item)" /></td></tr></ng-template>
+        <ng-template #body let-item><tr><td>{{ item.fechaCita | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ patientName(item.pacienteId) }}</td><td>{{ psychologistName(item.psicologoId) }}</td><td>{{ item.estado }}</td><td>{{ item.motivo }}</td><td class="flex gap-1"><p-button icon="bi bi-eye" [text]="true" (onClick)="showDetail(item)" /><p-button icon="bi bi-pencil" [text]="true" (onClick)="startEdit(item)" /><p-button icon="bi bi-check-lg" [text]="true" severity="success" (onClick)="confirm(item)" /><p-button icon="bi bi-x-lg" [text]="true" severity="danger" (onClick)="cancel(item)" /></td></tr></ng-template>
         <ng-template #emptymessage><tr><td colspan="6">No hay citas registradas.</td></tr></ng-template>
     </p-table>
 </div>
