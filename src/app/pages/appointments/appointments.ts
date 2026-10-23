@@ -15,11 +15,26 @@ import { CitaDetalle } from '../../models/cita-detalle.model';
 import { CitaRequest } from '../../models/cita-request.model';
 import { Paciente } from '../../models/paciente.model';
 import { Psicologo } from '../../models/psicologo.model';
+import { TooltipModule } from 'primeng/tooltip';
+import { TagModule } from 'primeng/tag';
+import { FloatLabelModule } from 'primeng/floatlabel';
+import { UppercaseDirective } from '@/app/shared/directives/uppercase';
 
 @Component({
     selector: 'app-appointments',
     standalone: true,
-    imports: [CommonModule, FormsModule, ButtonModule, InputTextModule, SelectModule, TableModule, DialogModule],
+    imports: [CommonModule,
+        FormsModule,
+        ButtonModule,
+        InputTextModule,
+        SelectModule,
+        TableModule,
+        DialogModule,
+        TooltipModule,
+        TagModule,
+        FloatLabelModule,
+        UppercaseDirective,
+    ],
     templateUrl: './appointments.html'
 })
 export class Appointments {
@@ -29,6 +44,7 @@ export class Appointments {
     private readonly changeDetector = inject(ChangeDetectorRef);
     appointments: Cita[] = [];
     patients: Paciente[] = [];
+    treatmentPatients: Paciente[] = [];
     psychologists: Psicologo[] = [];
     detail: CitaDetalle | null = null;
     loading = true;
@@ -40,6 +56,7 @@ export class Appointments {
     constructor() {
         afterNextRender(() => {
             this.load();
+            this.loadTreatmentPatients();
             this.loadLookups();
         });
     }
@@ -60,6 +77,26 @@ export class Appointments {
             }
         });
     }
+
+    loadTreatmentPatients(): void {
+        this.loading = true;
+        this.patientService.listTreatmentPatients().subscribe({
+            next: (items) => {
+                this.treatmentPatients = items; // ¡CORREGIDO AQUÍ! Antes decía this.patients
+                this.changeDetector.markForCheck();
+            },
+            error: () => {
+                this.loading = false;
+                this.changeDetector.markForCheck();
+            },
+            complete: () => {
+                this.loading = false;
+                this.changeDetector.markForCheck();
+            }
+        });
+    }
+
+
     private loadLookups(): void {
         this.lookupsLoading = true;
         forkJoin({

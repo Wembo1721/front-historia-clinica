@@ -4,7 +4,7 @@
             <h2 class="text-xl font-semibold m-0">Historias clínicas</h2>
             <p class="text-surface-500 m-0">Registra y actualiza la evolución clínica.</p>
         </div>
-        <p-button label="Nueva historia" icon="bi bi-plus-lg" (onClick)="startCreate()" />
+        <p-button label="Nueva historia" icon="bi bi-plus-circle" (onClick)="startCreate()" />
     </div>
     <p-dialog [header]="editingId === null ? 'Nueva historia' : 'Editar historia'" [(visible)]="editing" [modal]="true"
         [style]="{ width: 'min(52rem, 95vw)' }">

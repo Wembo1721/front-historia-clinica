@@ -13,6 +13,10 @@ export class PatientService {
         return this.http.get<Paciente[]>(`${clinicalApiUrl}/pacientes`);
     }
 
+    listTreatmentPatients(): Observable<Paciente[]> {
+        return this.http.get<Paciente[]>(`${clinicalApiUrl}/pacientes/en-tratamiento`);
+    }
+
     createPatient(request: PacienteRequest): Observable<Paciente> {
         return this.http.post<Paciente>(`${clinicalApiUrl}/pacientes`, request);
     }

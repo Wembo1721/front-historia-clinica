@@ -3,7 +3,7 @@
     <p class="text-surface-500">Configura los bloques de atención semanal.</p>
     <div class="flex flex-wrap justify-between gap-4 items-end mb-6">
         <p-select [options]="psychologists" optionLabel="nombres" placeholder="Psicólogo" [(ngModel)]="selectedPsychologist" (onChange)="load()" />
-        <p-button label="Agregar bloque" icon="bi bi-plus-lg" (onClick)="openCreate()" [disabled]="!selectedPsychologist" />
+        <p-button label="Agregar bloque" icon="bi bi-plus-circle" (onClick)="openCreate()" [disabled]="!selectedPsychologist" />
     </div>
     <p-dialog header="Agregar bloque de disponibilidad" [(visible)]="showForm" [modal]="true" [style]="{ width: 'min(36rem, 95vw)' }">
       <div class="grid grid-cols-1 gap-4">

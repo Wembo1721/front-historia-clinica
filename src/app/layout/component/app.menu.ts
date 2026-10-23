@@ -29,8 +29,8 @@ export class AppMenu {
                     { label: 'Inicio', icon: 'bi bi-house', routerLink: ['/'] },
                     { label: 'Psicólogos', icon: 'bi bi-people', routerLink: ['/psicologos'] },
                     { label: 'Pacientes', icon: 'bi bi-person', routerLink: ['/pacientes'] },
-                    { label: 'Historias clínicas', icon: 'bi bi-file-earmark-text', routerLink: ['/historias-clinicas'] },
                     { label: 'Citas', icon: 'bi bi-calendar-event', routerLink: ['/citas'] },
+                    { label: 'Historias clínicas', icon: 'bi bi-file-earmark-text', routerLink: ['/historias-clinicas'] },
                     { label: 'Disponibilidades', icon: 'bi bi-clock', routerLink: ['/disponibilidades'] }
                 ]
             }

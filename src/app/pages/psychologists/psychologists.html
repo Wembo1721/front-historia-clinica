@@ -4,7 +4,7 @@
             <h2 class="text-xl font-semibold m-0">Psicólogos</h2>
             <p class="text-surface-500 m-0">Profesionales registrados en Psicoinner.</p>
         </div>
-        <p-button label="Nuevo psicólogo" icon="bi bi-plus-lg" (onClick)="openCreate()" />
+        <p-button label="Nuevo psicólogo" icon="bi bi-plus-circle" (onClick)="openCreate()" />
     </div>
     <p-dialog [header]="editingId === null ? 'Nuevo psicólogo' : 'Editar psicólogo'" [(visible)]="showForm"
         [modal]="true" [style]="{ width: 'min(42rem, 95vw)' }">
@@ -58,9 +58,10 @@
                 <td>{{ item.telefono }}</td>
                 <td>{{ item.email }}</td>
                 <td>
-                    <p-button label="Editar" icon="bi bi-pencil" size="small" styleClass="m-1"
+                    <p-button label="Editar" icon="bi bi-pencil-square" pTooltip="Editar psicólogo"  [outlined]="true" size="small" styleClass="m-1"
                         (onClick)="openEdit(item)" />
-                    <p-button label="Eliminar" icon="bi bi-trash" size="small" (onClick)="delete(item.id)" />
+                    <p-button label="Eliminar" icon="bi bi-trash" Oncl
+                     [outlined]="true" size="small" (onClick)="confirmDelete(item.id)" />
                 </td>
             </tr>
         </ng-template>
@@ -71,3 +72,4 @@
         </ng-template>
     </p-table>
 </div>
+<p-confirmDialog></p-confirmDialog>

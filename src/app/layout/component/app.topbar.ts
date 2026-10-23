@@ -1,10 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { MenuItem, ConfirmationService } from 'primeng/api'; // Importa ConfirmationService
 import { StyleClassModule } from 'primeng/styleclass';
 import { TooltipModule } from 'primeng/tooltip'; // Importa TooltipModule
 import { ConfirmDialogModule } from 'primeng/confirmdialog'; // Importa ConfirmDialogModule
+import { MenuModule } from 'primeng/menu';
+import { ButtonModule } from 'primeng/button';
 import { AuthService } from '@/app/auth/auth.service';
 import { LayoutService } from '@/app/layout/service/layout.service';
 import { AppConfigurator } from './app.configurator';
@@ -13,7 +15,7 @@ import { AppConfigurator } from './app.configurator';
     selector: 'app-topbar',
     standalone: true,
     // Agrega TooltipModule y ConfirmDialogModule aquí
-    imports: [RouterModule, CommonModule, StyleClassModule, AppConfigurator, TooltipModule, ConfirmDialogModule], 
+    imports: [RouterModule, CommonModule, StyleClassModule, AppConfigurator, TooltipModule, ConfirmDialogModule, MenuModule, ButtonModule],
     providers: [ConfirmationService], // Provee el servicio de confirmación aquí
     template: ` <div class="layout-topbar">
         <div class="layout-topbar-logo-container">
@@ -58,32 +60,48 @@ import { AppConfigurator } from './app.configurator';
                         <span>Calendario</span>
                     </button>
                     <button type="button" class="layout-topbar-action">
-                        <i class="bi bi-inbox"></i>
+                        <i class="bi bi-envelope"></i>
                         <span>Mensajes</span>
                     </button>
-                    <button 
-                        type="button" 
-                        class="layout-topbar-action" 
-                        pTooltip="Cerrar sesión" 
-                        tooltipPosition="left" 
-                        (click)="confirmarLogout()"> 
-                        <i class="bi bi-box-arrow-right"></i> 
-                        <span>Cerrar sesión</span> 
-                    </button>
+                    <p-menu #menu [model]="items" [popup]="true" />
+                    <p-button (click)="menu.toggle($event)" icon="bi bi-box-arrow-right" />
                 </div>
             </div>
         </div>
     </div>
     <p-confirmDialog></p-confirmDialog>`
 })
-export class AppTopbar {
+export class AppTopbar implements OnInit {
     items!: MenuItem[];
 
+    ngOnInit() {
+        this.items = [
+            {
+                label: 'Perfil',
+                icon: 'bi bi-person-exclamation',
+                command: () => {
+                    // Lógica para abrir el perfil del usuario
+                }
+            },
+            {
+                label: 'Configuración',
+                icon: 'bi bi-tools',
+                command: () => {
+                    // Lógica para abrir la configuración
+                }
+            },
+            {
+                label: 'Cerrar sesión',
+                icon: 'bi bi-box-arrow-in-right',
+                command: () => {
+                    this.confirmarLogout();
+                }
+            }
+        ];
+    }
     layoutService = inject(LayoutService);
     private readonly auth = inject(AuthService);
-    // Inyecta el ConfirmationService
-    private readonly confirmationService = inject(ConfirmationService); 
-
+    private readonly confirmationService = inject(ConfirmationService);
     isDarkTheme = this.layoutService.isDarkTheme;
 
     confirmarLogout(): void {

@@ -4,7 +4,7 @@
             <h2 class="text-xl font-semibold m-0">Pacientes</h2>
             <p class="text-surface-500 m-0">Registro y seguimiento de pacientes.</p>
         </div>
-        <p-button label="Nuevo paciente" icon="bi bi-plus-lg" (onClick)="openCreate()" />
+        <p-button label="Nuevo paciente" icon="bi bi-plus-circle" (onClick)="openCreate()" />
     </div>
     <div class="flex flex-wrap gap-2 mb-4">
         <input pInputText placeholder="Buscar por cédula" [(ngModel)]="cedulaSearch" (keyup.enter)="searchById()" />
@@ -14,20 +14,25 @@
         <p-button label="Buscar apellidos" icon="bi bi-search" [outlined]="true" (onClick)="searchByLastName()" />
         <p-button label="Ver todos" severity="secondary" [text]="true" (onClick)="load()" />
     </div>
-    <p-dialog header="Nuevo paciente" [(visible)]="showForm" [modal]="true" [style]="{ width: 'min(42rem, 95vw)' }">
+
+    <p-dialog [header]="selectedPatientId ? 'Editar paciente' : 'Nuevo paciente'" [(visible)]="showForm" [modal]="true"
+        [style]="{ width: 'min(42rem, 95vw)' }">
         <p-fluid class="grid grid-cols-1 md:grid-cols-2 gap-4 p-2">
             <p-floatlabel variant="on" class="w-full">
-                <input pInputText id="cedula" appUppercase [(ngModel)]="form.cedula" autocomplete="off" class="w-full" />
+                <input pInputText id="cedula" appUppercase [(ngModel)]="form.cedula" autocomplete="off"
+                    class="w-full" />
                 <label for="cedula">Cédula</label>
             </p-floatlabel>
 
             <p-floatlabel variant="on" class="w-full">
-                <input pInputText id="nombres" appUppercase [(ngModel)]="form.nombres" autocomplete="off" class="w-full" />
+                <input pInputText id="nombres" appUppercase [(ngModel)]="form.nombres" autocomplete="off"
+                    class="w-full" />
                 <label for="nombres">Nombres</label>
             </p-floatlabel>
 
             <p-floatlabel variant="on" class="w-full">
-                <input pInputText id="apellidos" appUppercase [(ngModel)]="form.apellidos" autocomplete="off" class="w-full" />
+                <input pInputText id="apellidos" appUppercase [(ngModel)]="form.apellidos" autocomplete="off"
+                    class="w-full" />
                 <label for="apellidos">Apellidos</label>
             </p-floatlabel>
 
@@ -40,7 +45,8 @@
             </p-floatlabel>
 
             <p-floatlabel variant="on" class="w-full">
-                <input pInputText id="telefono" maxlength="10" [(ngModel)]="form.telefono" autocomplete="off" class="w-full" />
+                <input pInputText id="telefono" maxlength="10" [(ngModel)]="form.telefono" autocomplete="off"
+                    class="w-full" />
                 <label for="telefono">Teléfono</label>
             </p-floatlabel>
 
@@ -52,18 +58,19 @@
             </p-floatlabel>
 
             <p-floatlabel variant="on" class="w-full md:col-span-2">
-                <input pInputText id="direccion" appUppercase [(ngModel)]="form.direccion" autocomplete="off" class="w-full" />
+                <input pInputText id="direccion" appUppercase [(ngModel)]="form.direccion" autocomplete="off"
+                    class="w-full" />
                 <label for="direccion">Dirección</label>
             </p-floatlabel>
 
             <div class="md:col-span-2 flex justify-end gap-2 mt-2">
                 <p-button label="Cancelar" severity="secondary" [outlined]="true" (onClick)="showForm = false" />
-                <p-button label="Guardar" icon="bi bi-check-lg" (onClick)="create()" />
+                <p-button label="Guardar" icon="bi bi-check-lg" (onClick)="save()" />
             </div>
         </p-fluid>
     </p-dialog>
 
-
+    <!-- TABLA DE PACIENTES -->
     <p-table [value]="patients" [loading]="loading" responsiveLayout="scroll">
         <ng-template #header>
             <tr>
@@ -72,7 +79,7 @@
                 <th>Nombre</th>
                 <th>Teléfono</th>
                 <th>Estado</th>
-                <th>Acciones</th>
+                <th style="width: 120px;">Acciones</th>
             </tr>
         </ng-template>
         <ng-template #body let-item let-rowIndex="rowIndex">
@@ -81,16 +88,49 @@
                 <td>{{ item.cedula }}</td>
                 <td>{{ item.nombres }} {{ item.apellidos }}</td>
                 <td>{{ item.telefono }}</td>
-                <td>{{ item.estado }}</td>
-                <td>
-                    <p-button icon="bi bi-play-fill" [text]="true" severity="success" pTooltip="Cerrar sesión" 
-                        tooltipPosition="left" (onClick)="changeStatus(item, 'en-tratamiento')" />
+                <!-- 1. CELDA DE ESTADO CON PÍLDORAS DE COLORES (p-tag) -->
+                <td style="text-align: center; vertical-align: middle;">
+                    <ng-container [ngSwitch]="item.estado?.toUpperCase()">
+
+                        <!-- Estado: En Tratamiento (Verde / Success) -->
+                        <p-tag *ngSwitchCase="'EN_TRATAMIENTO'" severity="success" value="EN TRATAMIENTO"
+                            icon="bi bi-heart-pulse-fill" styleClass="w-36 flex justify-center" />
+
+                        <!-- Estado: Alta (Azul / Info) -->
+                        <p-tag *ngSwitchCase="'ALTA'" severity="info" value="DE ALTA" icon="bi bi-check-circle-fill"
+                        styleClass="w-36 flex justify-center" />
+
+                        <!-- Estado: Activo / Inicial (Naranja / Warn) -->
+                        <p-tag *ngSwitchDefault severity="warn" value="ACTIVO" icon="bi bi-person-fill-gear" 
+                        styleClass="w-36 flex justify-center" />
+
+                    </ng-container>
                 </td>
-            </tr>
-        </ng-template>
-        <ng-template #emptymessage>
-            <tr>
-                <td colspan="5">No hay pacientes registrados.</td>
+
+                <!-- 2. CELDA DE ACCIONES CON BOTONES TRADICIONALES -->
+                <td class="flex justify-center items-center gap-1.5 h-16">
+                    <!-- Botón Editar permanente -->
+                    <p-button label="Editar" icon="bi bi-pencil-square" [outlined]="true" size="small"
+                        (onClick)="editPatient(item)" pTooltip="Editar datos del paciente" tooltipPosition="bottom" />
+
+                    <!-- Botones Dinámicos de Cambio de Estado -->
+                    <ng-container [ngSwitch]="item.estado?.toUpperCase()">
+
+                        <!-- Si está EN_TRATAMIENTO -> Botón Azul para dar de Alta -->
+                        <p-button *ngSwitchCase="'EN_TRATAMIENTO'" styleClass="w-32 flex justify-center" label="Alta" icon="bi bi-box-arrow-up" size="small"
+                            severity="info" [outlined]="true" (onClick)="changeStatus(item, 'alta')"
+                            pTooltip="Dar de alta al paciente" tooltipPosition="bottom" />
+
+                        <!-- Si está de ALTA -> Botón Naranja para Activar otra vez -->
+                        <p-button *ngSwitchCase="'ALTA'" styleClass="w-32 flex justify-center" label="Activar" icon="bi bi-arrow-counterclockwise"
+                            size="small" severity="warn" [outlined]="true" (onClick)="changeStatus(item, 'activar')"
+                            pTooltip="Reactivar expediente médico" tooltipPosition="bottom" />
+                        <p-button *ngSwitchDefault styleClass="w-32 flex justify-center" label="Tratamiento"  icon="bi bi-play-circle" size="small"
+                            severity="success" [outlined]="true" (onClick)="changeStatus(item, 'en-tratamiento')"
+                            pTooltip="Iniciar tratamiento médico" tooltipPosition="bottom" />
+
+                    </ng-container>
+                </td>
             </tr>
         </ng-template>
     </p-table>

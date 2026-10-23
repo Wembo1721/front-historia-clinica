@@ -20,8 +20,8 @@ export const appRoutes: Routes = [
             { path: '', component: Dashboard },
             { path: 'psicologos', component: Psychologists },
             { path: 'pacientes', component: Patients },
-            { path: 'historias-clinicas', component: Histories },
             { path: 'citas', component: Appointments },
+            { path: 'historias-clinicas', component: Histories },
             { path: 'disponibilidades', component: Availability },
             { path: '**', redirectTo: '' }
         ]
