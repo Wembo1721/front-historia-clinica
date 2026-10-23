@@ -2,23 +2,49 @@
     <h2 class="text-xl font-semibold mt-0">Disponibilidad de psicólogos</h2>
     <p class="text-surface-500">Configura los bloques de atención semanal.</p>
     <div class="flex flex-wrap justify-between gap-4 items-end mb-6">
-        <p-select [options]="psychologists" optionLabel="nombres" placeholder="Psicólogo" [(ngModel)]="selectedPsychologist" (onChange)="load()" />
-        <p-button label="Agregar bloque" icon="bi bi-plus-circle" (onClick)="openCreate()" [disabled]="!selectedPsychologist" />
+        <p-select [options]="psychologists" optionLabel="nombres" placeholder="Psicólogo"
+            [(ngModel)]="selectedPsychologist" (onChange)="load()" />
+        <p-button label="Agregar bloque" icon="bi bi-plus-circle" (onClick)="openCreate()"
+            [disabled]="!selectedPsychologist" />
     </div>
-    <p-dialog header="Agregar bloque de disponibilidad" [(visible)]="showForm" [modal]="true" [style]="{ width: 'min(36rem, 95vw)' }">
-      <div class="grid grid-cols-1 gap-4">
-        <p-select [options]="days" optionLabel="label" optionValue="value" placeholder="Día" [(ngModel)]="form.diaSemana" />
-        <input type="time" class="p-inputtext" [(ngModel)]="startTime" />
-        <input type="time" class="p-inputtext" [(ngModel)]="endTime" />
-        <div class="flex justify-end gap-2">
-            <p-button label="Cancelar" severity="secondary" [outlined]="true" (onClick)="showForm = false" />
-            <p-button label="Guardar" icon="bi bi-check-lg" (onClick)="create()" />
+    <p-dialog header="Agregar bloque de disponibilidad" [(visible)]="showForm" [modal]="true"
+        [style]="{ width: 'min(36rem, 95vw)' }">
+        <div class="grid grid-cols-1 gap-4">
+            <p-select [options]="days" optionLabel="label" optionValue="value" placeholder="Día"
+                [(ngModel)]="form.diaSemana" />
+            <input type="time" class="p-inputtext" [(ngModel)]="startTime" />
+            <input type="time" class="p-inputtext" [(ngModel)]="endTime" />
+            <div class="flex justify-end gap-2">
+                <p-button label="Cancelar" severity="secondary" [outlined]="true" (onClick)="showForm = false" />
+                <p-button label="Guardar" icon="bi bi-check-lg" (onClick)="create()" />
+            </div>
         </div>
-      </div>
     </p-dialog>
     <p-table [value]="availability" [loading]="loading">
-        <ng-template #header><tr><th>Día</th><th>Inicio</th><th>Fin</th><th></th></tr></ng-template>
-        <ng-template #body let-item><tr><td>{{ dayName(item.diaSemana) }}</td><td>{{ timeName(item.horaInicio) }}</td><td>{{ timeName(item.horaFin) }}</td><td><p-button icon="bi bi-trash" severity="danger" [text]="true" (onClick)="remove(item)" /></td></tr></ng-template>
-        <ng-template #emptymessage><tr><td colspan="4">Selecciona un psicólogo para consultar su disponibilidad.</td></tr></ng-template>
+        <ng-template #header>
+            <tr>
+                <th>Día</th>
+                <th>Inicio</th>
+                <th>Fin</th>
+                <th>Acciones</th>
+            </tr>
+        </ng-template>
+        <ng-template #body let-item>
+            <tr>
+                <td>{{ dayName(item.diaSemana) }}</td>
+                <td>{{ timeName(item.horaInicio) }}</td>
+                <td>{{ timeName(item.horaFin) }}</td>
+                <td>
+                    <p-button label="Eliminar" icon="bi bi-trash" severity="danger" 
+                    [outlined]="true" (onClick)="remove(item)" />
+
+                </td>
+            </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+            <tr>
+                <td colspan="4">Selecciona un psicólogo para consultar su disponibilidad.</td>
+            </tr>
+        </ng-template>
     </p-table>
 </div>
