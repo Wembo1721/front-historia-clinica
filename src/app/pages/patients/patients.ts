@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { forkJoin } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
@@ -10,12 +11,11 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { FluidModule } from 'primeng/fluid';
 import { TooltipModule } from 'primeng/tooltip';
 import { TagModule } from 'primeng/tag';
-import { SpeedDial } from 'primeng/speeddial'; // 👈 Importación correcta para PrimeNG 18+
-import { MenuItem } from 'primeng/api'; // Interfaz de tipado
+import { SelectModule } from 'primeng/select'; // Asegúrate de importar SelectModule de PrimeNG
+import { PatientService } from '../../services/patient.service';
+import { Paciente } from '../../models/paciente.model';
+import { PacienteRequest } from '../../models/paciente-request.model';
 import { UppercaseDirective } from '@/app/shared/directives/uppercase';
-import { Paciente } from '@/app/models/paciente.model';
-import { PacienteRequest } from '@/app/models/paciente-request.model';
-import { PatientService } from '@/app/services/patient.service';
 
 @Component({
     selector: 'app-patients',
@@ -33,6 +33,7 @@ import { PatientService } from '@/app/services/patient.service';
         UppercaseDirective,
         TooltipModule,
         TagModule,
+        SelectModule // 🔥 Agregado para soportar p-select en el HTML
     ],
     templateUrl: './patients.html'
 })
@@ -43,41 +44,30 @@ export class Patients implements OnInit {
     patients: Paciente[] = [];
     loading = true;
     showForm = false;
-
     selectedPatientId: number | null = null;
 
-    form: PacienteRequest = {
-        cedula: '',
-        nombres: '',
-        apellidos: '',
-        fechaNacimiento: '',
-        telefono: '',
-        email: '',
-        direccion: '',
-        estado: 'ACTIVO',
-        fechaCreacion: new Date().toISOString()
-    };
+    // 🔥 Inicialización limpia y robusta por defecto
+    form: PacienteRequest = this.emptyForm();
 
     cedulaSearch = '';
     lastNameSearch = '';
+
+    paisesOpciones = [
+        { label: 'Ecuador (+593)', value: 'ECUADOR' },
+        { label: 'Colombia (+57)', value: 'COLOMBIA' },
+        { label: 'Perú (+51)', value: 'PERU' },
+        { label: 'Argentina (+54)', value: 'ARGENTINA' },
+        { label: 'México (+52)', value: 'MEXICO' }
+    ];
 
     ngOnInit(): void {
         this.load(false);
     }
 
+    // 🔥 CORREGIDO: Ahora usa la función centralizada para garantizar que codigoPais siempre tenga valor
     openCreate(): void {
         this.selectedPatientId = null;
-        this.form = {
-            cedula: '',
-            nombres: '',
-            apellidos: '',
-            fechaNacimiento: '',
-            telefono: '',
-            email: '',
-            direccion: '',
-            estado: 'ACTIVO',
-            fechaCreacion: new Date().toISOString()
-        };
+        this.form = this.emptyForm();
         this.showForm = true;
     }
 
@@ -97,16 +87,6 @@ export class Patients implements OnInit {
             complete: () => {
                 this.loading = false;
                 this.changeDetector.markForCheck();
-            }
-        });
-    }
-
-    create(): void {
-        this.patientService.createPatient(this.form).subscribe({
-            next: () => {
-                this.showForm = false;
-                this.changeDetector.markForCheck();
-                this.load();
             }
         });
     }
@@ -176,27 +156,56 @@ export class Patients implements OnInit {
         this.patientService.changePatientStatus(patient.idPa, action).subscribe(() => this.load());
     }
 
+    // 🔥 CORREGIDO: Mapeo seguro que inyecta 'ECUADOR' como fallback si el paciente no tiene país en la BD
     editPatient(patient: Paciente): void {
-    this.selectedPatientId = patient.idPa;
-    const { idPa, ...patientData } = patient;
-    if (patientData.fechaNacimiento) {
-        const dateParts = patientData.fechaNacimiento.split('-');
-        if (dateParts.length === 3) {
-            this.form.fechaNacimiento = new Date(
-                Number(dateParts[0]), 
-                Number(dateParts[1]) - 1, 
-                Number(dateParts[2])
-            ) as any; 
-        } else {
-            this.form.fechaNacimiento = new Date(patientData.fechaNacimiento) as any;
-        }
-    }
-    this.form = {
-        ...patientData,
-        fechaNacimiento: this.form.fechaNacimiento 
-    };
-    this.showForm = true;
-    this.changeDetector.markForCheck();
-}
+        this.selectedPatientId = patient.idPa;
+        const { idPa, ...patientData } = patient;
+        
+        let fechaFormateada: any = '';
 
+        if (patientData.fechaNacimiento) {
+            const dateParts = patientData.fechaNacimiento.split('-');
+            if (dateParts.length === 3) {
+                fechaFormateada = new Date(
+                    Number(dateParts[0]),
+                    Number(dateParts[1]) - 1,
+                    Number(dateParts[2])
+                );
+            } else {
+                fechaFormateada = new Date(patientData.fechaNacimiento);
+            }
+        }
+
+        this.form = {
+            cedula: patientData.cedula || '',
+            nombres: patientData.nombres || '',
+            apellidos: patientData.apellidos || '',
+            fechaNacimiento: fechaFormateada,
+            telefono: patientData.telefono || '',
+            email: patientData.email || '',
+            direccion: patientData.direccion || '',
+            estado: patientData.estado || 'ACTIVO',
+            fechaCreacion: patientData.fechaCreacion || new Date().toISOString(),
+            codigoPais: (patient as any).codigoPais || 'ECUADOR' // 🔥 Fallback de seguridad para registros antiguos
+        };
+        
+        this.showForm = true;
+        this.changeDetector.markForCheck();
+    }
+
+    // 🔥 Método utilitario centralizado para resetear el formulario limpiamente
+    private emptyForm(): PacienteRequest {
+        return {
+            cedula: '',
+            nombres: '',
+            apellidos: '',
+            fechaNacimiento: '',
+            codigoPais: 'ECUADOR', // 🔥 Inicializado por defecto
+            telefono: '',
+            email: '',
+            direccion: '',
+            estado: 'ACTIVO',
+            fechaCreacion: new Date().toISOString()
+        };
+    }
 }

@@ -18,12 +18,23 @@
     <p-dialog [header]="selectedPatientId ? 'Editar paciente' : 'Nuevo paciente'" [(visible)]="showForm" [modal]="true"
         [style]="{ width: 'min(42rem, 95vw)' }">
         <p-fluid class="grid grid-cols-1 md:grid-cols-2 gap-4 p-2">
+
+            <!-- Fila 1: Cédula y Fecha de Nacimiento -->
             <p-floatlabel variant="on" class="w-full">
                 <input pInputText id="cedula" appUppercase [(ngModel)]="form.cedula" autocomplete="off"
                     class="w-full" />
                 <label for="cedula">Cédula</label>
             </p-floatlabel>
 
+            <p-floatlabel variant="on" class="w-full">
+                <p-datepicker id="fechaNacimiento" [(ngModel)]="form.fechaNacimiento" dateFormat="dd/mm/yy"
+                    [showIcon]="true" iconDisplay="input" inputId="fechaNacimiento" styleClass="w-full"
+                    inputStyleClass="w-full" appendTo="body">
+                </p-datepicker>
+                <label for="fechaNacimiento">Fecha de nacimiento</label>
+            </p-floatlabel>
+
+            <!-- Fila 2: Nombres y Apellidos -->
             <p-floatlabel variant="on" class="w-full">
                 <input pInputText id="nombres" appUppercase [(ngModel)]="form.nombres" autocomplete="off"
                     class="w-full" />
@@ -36,28 +47,29 @@
                 <label for="apellidos">Apellidos</label>
             </p-floatlabel>
 
+            <!-- Fila 3: Correo electrónico y el Bloque Unificado de Teléfono con País -->
             <p-floatlabel variant="on" class="w-full">
-                <p-datepicker id="fechaNacimiento" [(ngModel)]="form.fechaNacimiento" dateFormat="dd/mm/yy"
-                    [showIcon]="true" iconDisplay="input" inputId="fechaNacimiento" styleClass="w-full"
-                    inputStyleClass="w-full" appendTo="body">
-                </p-datepicker>
-                <label for="fechaNacimiento">Fecha de nacimiento</label>
+                <p-select id="codigoPais" [options]="paisesOpciones" optionLabel="label" optionValue="value"
+                    [(ngModel)]="form.codigoPais" appendTo="body" class="w-full" placeholder="País">
+                </p-select>
+                <label for="codigoPais">Codigo de País</label>
             </p-floatlabel>
-
+            <!-- Fila 3: Correo electrónico y el Bloque Unificado de Teléfono con País -->
             <p-floatlabel variant="on" class="w-full">
                 <input pInputText id="telefono" maxlength="10" [(ngModel)]="form.telefono" autocomplete="off"
                     class="w-full" />
                 <label for="telefono">Teléfono</label>
             </p-floatlabel>
 
+            <!-- Fila 3: Correo electrónico y el Bloque Unificado de Teléfono con País -->
             <p-floatlabel variant="on" class="w-full">
                 <input pInputText type="email" id="email" name="email" #email="ngModel" [(ngModel)]="form.email"
                     autocomplete="off" class="w-full" required email
                     [invalid]="email.invalid && (email.dirty || email.touched)" />
                 <label for="email">Correo electrónico</label>
             </p-floatlabel>
-
-            <p-floatlabel variant="on" class="w-full md:col-span-2">
+            <!-- Fila 3: Correo electrónico y el Bloque Unificado de Teléfono con País -->
+            <p-floatlabel variant="on" class="w-full">
                 <input pInputText id="direccion" appUppercase [(ngModel)]="form.direccion" autocomplete="off"
                     class="w-full" />
                 <label for="direccion">Dirección</label>
@@ -69,6 +81,7 @@
             </div>
         </p-fluid>
     </p-dialog>
+
 
     <!-- TABLA DE PACIENTES -->
     <p-table [value]="patients" [loading]="loading" responsiveLayout="scroll">
@@ -98,11 +111,11 @@
 
                         <!-- Estado: Alta (Azul / Info) -->
                         <p-tag *ngSwitchCase="'ALTA'" severity="info" value="DE ALTA" icon="bi bi-check-circle-fill"
-                        styleClass="w-36 flex justify-center" />
+                            styleClass="w-36 flex justify-center" />
 
                         <!-- Estado: Activo / Inicial (Naranja / Warn) -->
-                        <p-tag *ngSwitchDefault severity="warn" value="ACTIVO" icon="bi bi-person-fill-gear" 
-                        styleClass="w-36 flex justify-center" />
+                        <p-tag *ngSwitchDefault severity="warn" value="ACTIVO" icon="bi bi-person-fill-gear"
+                            styleClass="w-36 flex justify-center" />
 
                     </ng-container>
                 </td>
@@ -117,17 +130,20 @@
                     <ng-container [ngSwitch]="item.estado?.toUpperCase()">
 
                         <!-- Si está EN_TRATAMIENTO -> Botón Azul para dar de Alta -->
-                        <p-button *ngSwitchCase="'EN_TRATAMIENTO'" styleClass="w-32 flex justify-center" label="Alta" icon="bi bi-box-arrow-up" size="small"
-                            severity="info" [outlined]="true" (onClick)="changeStatus(item, 'alta')"
-                            pTooltip="Dar de alta al paciente" tooltipPosition="bottom" />
+                        <p-button *ngSwitchCase="'EN_TRATAMIENTO'" styleClass="w-32 flex justify-center" label="Alta"
+                            icon="bi bi-box-arrow-up" size="small" severity="info" [outlined]="true"
+                            (onClick)="changeStatus(item, 'alta')" pTooltip="Dar de alta al paciente"
+                            tooltipPosition="bottom" />
 
                         <!-- Si está de ALTA -> Botón Naranja para Activar otra vez -->
-                        <p-button *ngSwitchCase="'ALTA'" styleClass="w-32 flex justify-center" label="Activar" icon="bi bi-arrow-counterclockwise"
-                            size="small" severity="warn" [outlined]="true" (onClick)="changeStatus(item, 'activar')"
-                            pTooltip="Reactivar expediente médico" tooltipPosition="bottom" />
-                        <p-button *ngSwitchDefault styleClass="w-32 flex justify-center" label="Tratamiento"  icon="bi bi-play-circle" size="small"
-                            severity="success" [outlined]="true" (onClick)="changeStatus(item, 'en-tratamiento')"
-                            pTooltip="Iniciar tratamiento médico" tooltipPosition="bottom" />
+                        <p-button *ngSwitchCase="'ALTA'" styleClass="w-32 flex justify-center" label="Activar"
+                            icon="bi bi-arrow-counterclockwise" size="small" severity="warn" [outlined]="true"
+                            (onClick)="changeStatus(item, 'activar')" pTooltip="Reactivar expediente médico"
+                            tooltipPosition="bottom" />
+                        <p-button *ngSwitchDefault styleClass="w-32 flex justify-center" label="Tratamiento"
+                            icon="bi bi-play-circle" size="small" severity="success" [outlined]="true"
+                            (onClick)="changeStatus(item, 'en-tratamiento')" pTooltip="Iniciar tratamiento médico"
+                            tooltipPosition="bottom" />
 
                     </ng-container>
                 </td>

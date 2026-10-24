@@ -6,7 +6,6 @@ import { HistoriaRequest } from '../models/historia-request.model';
 import { Paciente } from '../models/paciente.model';
 import { clinicalApiUrl } from './clinical-api';
 
-// 🔥 Interfaz que empareja al Objeto de Dominio del Backend
 export interface ExpedienteClinico {
     paciente: Paciente;
     historialDeSesiones: HistoriaClinica[];
