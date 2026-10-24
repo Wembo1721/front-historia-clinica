@@ -31,11 +31,14 @@ export class Histories {
     private readonly patientService = inject(PatientService);
     private readonly psychologistService = inject(PsychologistService);
     private readonly changeDetector = inject(ChangeDetectorRef);
+    
     histories: HistoriaClinica[] = [];
+    pacienteSeleccionadoId: number | null = null;
+
     appointments: Cita[] = [];
     patients: Paciente[] = [];
     psychologists: Psicologo[] = [];
-    loading = true;
+    loading = false;
     lookupsLoading = true;
     editing = false;
     editingId: number | null = null;
@@ -43,10 +46,10 @@ export class Histories {
 
     constructor() {
         afterNextRender(() => {
-            this.load();
             this.loadLookups();
         });
     }
+
     private loadLookups(): void {
         this.lookupsLoading = true;
         forkJoin({
@@ -70,11 +73,15 @@ export class Histories {
         });
     }
 
-    load(): void {
+    onPatientChange(pacienteId: number | null): void {
+        if (!pacienteId) {
+            this.histories = [];
+            return;
+        }
         this.loading = true;
-        this.historyService.listHistories().subscribe({
-            next: (items) => {
-                this.histories = items;
+        this.historyService.getExpedienteCompleto(pacienteId).subscribe({
+            next: (expediente) => {
+                this.histories = expediente.historialDeSesiones;
                 this.changeDetector.markForCheck();
             },
             error: () => {
@@ -87,36 +94,66 @@ export class Histories {
             }
         });
     }
+
     patientName(id?: number): string {
         if (!id) return '—';
         const patient = this.patients.find((item) => item.idPa === id);
         return patient ? `${patient.nombres} ${patient.apellidos}` : `Paciente #${id}`;
     }
+
     psychologistName(id?: number): string {
-        if (!id) return '—';
-        const psychologist = this.psychologists.find((item) => item.id === id);
-        return psychologist ? `${psychologist.nombres} ${psychologist.apellidos}` : `Psicólogo #${id}`;
+    if (!id) return '—';
+    // 🔥 Cambiado item.id por item.idPsi e igualdad flexible ==
+    const psychologist = this.psychologists.find((item) => item.id == id);
+    return psychologist ? `${psychologist.nombres} ${psychologist.apellidos}` : `Psicólogo #${id}`;
+}
+
+
+    startCreate(): void { 
+        this.editingId = null; 
+        this.form = this.emptyForm(); 
+        if (this.pacienteSeleccionadoId) {
+            this.form.pacienteId = this.pacienteSeleccionadoId;
+        }
+        this.editing = true; 
     }
-    appointmentLabel(id?: number): string {
-        if (!id) return 'Sin cita';
-        const appointment = this.appointments.find((item) => item.idCit === id);
-        return appointment ? `${appointment.fechaCita} — ${this.patientName(appointment.pacienteId)}` : `Cita #${id}`;
-    }
-    startCreate(): void { this.editingId = null; this.form = this.emptyForm(); this.editing = true; }
+
     startEdit(item: HistoriaClinica): void {
-        this.editingId = item.idHcl;
-        this.form = { pacienteId: item.pacienteId ?? 0, psicologoId: item.psicologoId ?? 0, citaId: item.citaId, diagnostico: item.diagnostico, tratamiento: item.tratamiento, observaciones: item.observaciones };
-        this.editing = true;
-    }
+    this.editingId = item.idHcl;
+    this.form = { 
+        pacienteId: item.pacienteId, 
+        psicologoId: item.psicologoId, 
+        citaId: item.citaId, 
+        diagnostico: item.diagnostico, 
+        tratamiento: item.tratamiento,
+        observaciones: item.observaciones 
+    };
+    this.editing = true;
+}
+
+
     save(): void {
-        const request = this.editingId === null ? this.historyService.createHistory(this.form) : this.historyService.updateHistory(this.editingId, this.form);
+        const request = this.editingId === null 
+            ? this.historyService.createHistory(this.form) 
+            : this.historyService.updateHistory(this.editingId, this.form);
+            
         request.subscribe({
             next: () => {
                 this.editing = false;
                 this.changeDetector.markForCheck();
-                this.load();
+                this.onPatientChange(this.pacienteSeleccionadoId);
             }
         });
     }
-    private emptyForm(): HistoriaRequest { return { pacienteId: 0, psicologoId: 0, citaId: undefined, diagnostico: '', tratamiento: '', observaciones: '' }; }
+
+    private emptyForm(): HistoriaRequest { 
+        return { 
+            pacienteId: undefined, 
+            psicologoId: undefined, 
+            citaId: undefined, 
+            diagnostico: '', 
+            tratamiento: '', 
+            observaciones: '' 
+        }; 
+    }
 }

@@ -26,9 +26,9 @@ export class AppMenu {
             {
                 label: 'Psicología',
                 items: [
-                    { label: 'Inicio', icon: 'bi bi-house', routerLink: ['/'] },
-                    { label: 'Psicólogos', icon: 'bi bi-people', routerLink: ['/psicologos'] },
-                    { label: 'Pacientes', icon: 'bi bi-person', routerLink: ['/pacientes'] },
+                    { label: 'Inicio', icon: 'bi bi-house fs-3', routerLink: ['/'] },
+                    { label: 'Psicólogos', icon: 'bi bi-person', routerLink: ['/psicologos'] },
+                    { label: 'Pacientes', icon: 'bi bi-people', routerLink: ['/pacientes'] },
                     { label: 'Citas', icon: 'bi bi-calendar-event', routerLink: ['/citas'] },
                     { label: 'Historias clínicas', icon: 'bi bi-file-earmark-text', routerLink: ['/historias-clinicas'] },
                     { label: 'Disponibilidades', icon: 'bi bi-clock', routerLink: ['/disponibilidades'] }
