@@ -54,6 +54,22 @@ ng e2e
 
 Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
 
+## Running with Docker
+
+Build and start the optimized production image with:
+
+```bash
+docker compose up --build -d
+```
+
+The application is available at `http://localhost:4200`. Stop the container with:
+
+```bash
+docker compose down
+```
+
+The production API URL is configured in `src/environments/environment.prod.ts` and currently points to `http://localhost:8089`.
+
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
