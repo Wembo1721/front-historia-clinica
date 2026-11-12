@@ -15,7 +15,18 @@ import { SelectModule } from 'primeng/select'; // Asegúrate de importar SelectM
 import { PatientService } from '../../services/patient.service';
 import { Paciente } from '../../models/paciente.model';
 import { PacienteRequest } from '../../models/paciente-request.model';
+import { Responsable } from '../../models/responsable.model';
 import { UppercaseDirective } from '@/app/shared/directives/uppercase';
+
+type ResponsableForm = Omit<Responsable, 'fechaNacimiento'> & {
+    fechaNacimiento: Date | string;
+};
+
+type PacienteForm = Omit<PacienteRequest, 'fechaNacimiento' | 'responsable' | 'parentescoResponsable'> & {
+    fechaNacimiento: Date | string;
+    responsable: ResponsableForm;
+    parentescoResponsable: string;
+};
 
 @Component({
     selector: 'app-patients',
@@ -47,7 +58,7 @@ export class Patients implements OnInit {
     selectedPatientId: number | null = null;
 
     // 🔥 Inicialización limpia y robusta por defecto
-    form: PacienteRequest = this.emptyForm();
+    form: PacienteForm = this.emptyForm();
 
     cedulaSearch = '';
     lastNameSearch = '';
@@ -92,8 +103,18 @@ export class Patients implements OnInit {
     }
 
     save(): void {
+        const request: PacienteRequest = {
+            ...this.form,
+            fechaNacimiento: this.toLocalDate(this.form.fechaNacimiento),
+            parentescoResponsable: this.isMinor ? this.form.parentescoResponsable.trim() : null,
+            responsable: this.isMinor ? {
+                ...this.form.responsable,
+                fechaNacimiento: this.toLocalDate(this.form.responsable.fechaNacimiento)
+            } : null
+        };
+
         if (this.selectedPatientId) {
-            this.patientService.updatePatient(this.selectedPatientId, this.form).subscribe({
+            this.patientService.updatePatient(this.selectedPatientId, request).subscribe({
                 next: () => {
                     this.showForm = false;
                     this.selectedPatientId = null;
@@ -102,7 +123,7 @@ export class Patients implements OnInit {
                 }
             });
         } else {
-            this.patientService.createPatient(this.form).subscribe({
+            this.patientService.createPatient(request).subscribe({
                 next: () => {
                     this.showForm = false;
                     this.changeDetector.markForCheck();
@@ -156,56 +177,133 @@ export class Patients implements OnInit {
         this.patientService.changePatientStatus(patient.idPa, action).subscribe(() => this.load());
     }
 
-    // 🔥 CORREGIDO: Mapeo seguro que inyecta 'ECUADOR' como fallback si el paciente no tiene país en la BD
-    editPatient(patient: Paciente): void {
-        this.selectedPatientId = patient.idPa;
-        const { idPa, ...patientData } = patient;
-        
-        let fechaFormateada: any = '';
-
-        if (patientData.fechaNacimiento) {
-            const dateParts = patientData.fechaNacimiento.split('-');
-            if (dateParts.length === 3) {
-                fechaFormateada = new Date(
-                    Number(dateParts[0]),
-                    Number(dateParts[1]) - 1,
-                    Number(dateParts[2])
-                );
-            } else {
-                fechaFormateada = new Date(patientData.fechaNacimiento);
-            }
+    get isMinor(): boolean {
+        const birthDate = this.parseLocalDate(this.form.fechaNacimiento);
+        if (!birthDate) {
+            return false;
         }
 
+        const today = new Date();
+        let age = today.getFullYear() - birthDate.getFullYear();
+        if (today.getMonth() < birthDate.getMonth() || (today.getMonth() === birthDate.getMonth() && today.getDate() < birthDate.getDate())) {
+            age--;
+        }
+
+        return age < 18;
+    }
+
+    get canSave(): boolean {
+        const fechaNacimiento = this.parseLocalDate(this.form.fechaNacimiento);
+        const hoy = new Date();
+        hoy.setHours(0, 0, 0, 0);
+        if (!fechaNacimiento || fechaNacimiento > hoy) {
+            return false;
+        }
+
+        if (!this.isMinor) {
+            return true;
+        }
+
+        const responsable = this.form.responsable;
+        const fechaNacimientoResponsable = this.parseLocalDate(responsable.fechaNacimiento);
+        return !!(
+            responsable.cedula.trim() &&
+            responsable.nombres.trim() &&
+            responsable.apellidos.trim() &&
+            this.form.parentescoResponsable.trim() &&
+            responsable.telefono.trim() &&
+            fechaNacimientoResponsable &&
+            fechaNacimientoResponsable <= hoy &&
+            responsable.email.trim()
+        );
+    }
+
+    editPatient(patient: Paciente): void {
+        this.selectedPatientId = patient.idPa;
+
         this.form = {
-            cedula: patientData.cedula || '',
-            nombres: patientData.nombres || '',
-            apellidos: patientData.apellidos || '',
-            fechaNacimiento: fechaFormateada,
-            telefono: patientData.telefono || '',
-            email: patientData.email || '',
-            direccion: patientData.direccion || '',
-            estado: patientData.estado || 'ACTIVO',
-            fechaCreacion: patientData.fechaCreacion || new Date().toISOString(),
-            codigoPais: (patient as any).codigoPais || 'ECUADOR' // 🔥 Fallback de seguridad para registros antiguos
+            cedula: patient.cedula || '',
+            nombres: patient.nombres || '',
+            apellidos: patient.apellidos || '',
+            fechaNacimiento: this.toDate(patient.fechaNacimiento),
+            telefono: patient.telefono || '',
+            email: patient.email || '',
+            direccion: patient.direccion || '',
+            estado: patient.estado || 'ACTIVO',
+            fechaCreacion: patient.fechaCreacion || new Date().toISOString(),
+            codigoPais: patient.codigoPais || 'ECUADOR',
+            parentescoResponsable: patient.parentescoResponsable || '',
+            responsable: patient.responsable ? {
+                ...patient.responsable,
+                fechaNacimiento: this.toDate(patient.responsable.fechaNacimiento)
+            } : this.emptyResponsable()
         };
-        
+
         this.showForm = true;
         this.changeDetector.markForCheck();
     }
 
-    // 🔥 Método utilitario centralizado para resetear el formulario limpiamente
-    private emptyForm(): PacienteRequest {
+    private emptyForm(): PacienteForm {
         return {
             cedula: '',
             nombres: '',
             apellidos: '',
             fechaNacimiento: '',
-            codigoPais: 'ECUADOR', // 🔥 Inicializado por defecto
+            codigoPais: 'ECUADOR',
             telefono: '',
             email: '',
             direccion: '',
             estado: 'ACTIVO',
-            fechaCreacion: new Date().toISOString()
+            fechaCreacion: new Date().toISOString(),
+            parentescoResponsable: '',
+            responsable: this.emptyResponsable()
         };
+    }
+
+    private emptyResponsable(): ResponsableForm {
+        return {
+            cedula: '',
+            nombres: '',
+            apellidos: '',
+            fechaNacimiento: '',
+            codigoPais: 'ECUADOR',
+            telefono: '',
+            email: '',
+            direccion: ''
+        };
+    }
+
+    private toDate(value: string): Date | '' {
+        const date = this.parseLocalDate(value);
+        return date ?? '';
+    }
+
+    private toLocalDate(value: Date | string): string {
+        const date = this.parseLocalDate(value);
+        if (!date) {
+            return '';
+        }
+
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    private parseLocalDate(value: Date | string): Date | null {
+        if (value instanceof Date) {
+            return Number.isNaN(value.getTime()) ? null : new Date(value.getFullYear(), value.getMonth(), value.getDate());
+        }
+        if (!value) {
+            return null;
+        }
+
+        const [year, month, day] = value.split('-').map(Number);
+        if (!year || !month || !day) {
+            return null;
+        }
+
+        const date = new Date(year, month - 1, day);
+        return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? date : null;
     }
 }

@@ -1,0 +1,138 @@
+<section class="plan-sheet">
+    <h1 class="plan-title">Plan psicoterapéutico</h1>
+
+    <div class="plan-tools">
+        <div class="flex flex-col gap-2 w-full md:w-auto no-print">
+            <label for="plan-patient" class="text-sm font-semibold text-surface-700">Paciente</label>
+            <p-select inputId="plan-patient" [options]="patients" optionValue="idPa"
+                placeholder="Seleccionar paciente" [filter]="true" filterBy="nombres,apellidos,cedula"
+                [showClear]="true" [(ngModel)]="selectedPatientId" (ngModelChange)="onPatientChange($event)"
+                class="w-full md:w-80">
+                <ng-template #selectedItem let-patient>
+                    {{ patient.nombres }} {{ patient.apellidos }}
+                </ng-template>
+                <ng-template #item let-patient>
+                    <div class="flex flex-col">
+                        <span class="font-medium">{{ patient.nombres }} {{ patient.apellidos }}</span>
+                        <small class="text-surface-500 text-xs">Cédula: {{ patient.cedula }}</small>
+                    </div>
+                </ng-template>
+            </p-select>
+        </div>
+        <div class="flex flex-wrap gap-2 no-print">
+            <p-button label="Agregar sesión" icon="bi bi-plus-circle" (onClick)="startCreate()"
+                [disabled]="!selectedPatientId || loadingPlan() || !!loadError" />
+            <p-button label="Guardar plan" icon="bi bi-check-circle" [outlined]="true" (onClick)="savePlan()"
+                [loading]="saving()" [disabled]="!selectedPatientId || loadingPlan() || saving() || !!loadError" />
+            <p-button label="Imprimir / Guardar PDF" icon="bi bi-printer" [outlined]="true" (onClick)="printPlan()" />
+        </div>
+    </div>
+
+    @if (loadingPlan()) {
+        <p class="empty-plan" role="status">Cargando plan guardado...</p>
+    }
+    @if (loadError) {
+        <p class="empty-plan text-red-600" role="alert">{{ loadError }}</p>
+    }
+    @if (saveError) {
+        <p class="empty-plan text-red-600" role="alert">{{ saveError }}</p>
+    }
+    @if (saveSuccess) {
+        <p class="empty-plan text-green-700" role="status">{{ saveSuccess }}</p>
+    }
+
+    <div class="plan-header">
+        <div class="plan-field"><label class="plan-label" for="plan-patient-name">Nombre</label><input id="plan-patient-name" class="plan-control" [(ngModel)]="plan.nombrePaciente"></div>
+        <div class="plan-field"><label class="plan-label" for="plan-patient-id">Número de cédula</label><input id="plan-patient-id" class="plan-control" [(ngModel)]="plan.cedulaPaciente"></div>
+        <div class="plan-field"><label class="plan-label" for="plan-age">Edad</label><input id="plan-age" class="plan-control" type="number" [(ngModel)]="plan.edad"></div>
+        <div class="plan-field"><label class="plan-label" for="plan-representative">Nombre del representante</label><input id="plan-representative" class="plan-control" [(ngModel)]="plan.nombreRepresentante" readonly></div>
+        <div class="plan-field"><label class="plan-label" for="plan-representative-id">Cédula del representante</label><input id="plan-representative-id" class="plan-control" [(ngModel)]="plan.cedulaRepresentante" readonly></div>
+        <div class="plan-field"><label class="plan-label" for="plan-relationship">Parentesco del representante</label><input id="plan-relationship" class="plan-control" [(ngModel)]="plan.parentescoRepresentante" readonly></div>
+        <div class="plan-field"><label class="plan-label" for="plan-first-session">Fecha de primera sesión</label><input id="plan-first-session" class="plan-control" type="date" [(ngModel)]="plan.fechaPrimeraSesion"></div>
+        <div class="plan-field"><label class="plan-label" for="plan-clinical-history-date">Fecha de historia clínica</label><input id="plan-clinical-history-date" class="plan-control" type="date" [(ngModel)]="plan.fechaHistoriaClinica"></div>
+        <div class="plan-field wide"><label class="plan-label" for="plan-diagnosis">Impresión diagnóstica</label><textarea id="plan-diagnosis" class="plan-control" [(ngModel)]="plan.impresionDiagnostica" rows="2"></textarea></div>
+        <div class="plan-field wide"><label class="plan-label" for="plan-reason">Motivo de consulta</label><textarea id="plan-reason" class="plan-control" [(ngModel)]="plan.motivoConsulta" rows="4"></textarea></div>
+        <div class="plan-field wide"><label class="plan-label" for="plan-objective">Objetivo del plan</label><textarea id="plan-objective" class="plan-control" [(ngModel)]="plan.objetivoPlan" rows="4"></textarea></div>
+    </div>
+
+    @if (selectedPatient; as patient) {
+        @if (patientMonths.length) {
+            @for (month of patientMonths; track month) {
+                <h2 class="month-title">Mes: {{ monthLabel(month) }}</h2>
+                <div class="plan-table-wrap">
+                    <table class="plan-table" aria-label="Sesiones del plan psicoterapéutico">
+                        <colgroup>
+                            <col style="width: 20%">
+                            <col style="width: 16%">
+                            <col style="width: 20%">
+                            <col style="width: 25%">
+                            <col style="width: 19%">
+                        </colgroup>
+                        <thead><tr><th>Sesión</th><th>Participantes</th><th>Objetivo</th><th>Actividades</th><th>Indicadores de avance</th></tr></thead>
+                        <tbody>
+                            @for (session of sessionsForMonth(month); track session.id) {
+                                <tr>
+                                    <td>
+                                        <div class="flex items-start justify-between gap-1">
+                                            <span>{{ session.nombre }}</span>
+                                            <p-button class="no-print" icon="bi bi-pencil" [text]="true" [rounded]="true"
+                                                [ariaLabel]="'Editar ' + session.nombre" (onClick)="startEdit(session)" />
+                                        </div>
+                                    </td>
+                                    <td>{{ session.participantes }}</td>
+                                    <td>{{ session.objetivo }}</td>
+                                    <td>{{ session.actividades }}</td>
+                                    <td>{{ session.indicadores }}</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        } @else {
+            <div class="empty-plan">Este paciente aún no tiene sesiones en el plan.</div>
+        }
+    } @else {
+        <div class="empty-plan no-print">Selecciona un paciente para agregar sesiones al plan.</div>
+    }
+
+    <p-dialog [header]="editingId === null ? 'Nueva sesión' : 'Editar sesión'" [(visible)]="editing"
+        [modal]="true" [style]="{ width: 'min(52rem, 95vw)' }">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+            <div class="flex flex-col gap-2">
+                <label for="session-month" class="text-sm font-semibold">Mes</label>
+                <input id="session-month" type="month" class="plan-control" [(ngModel)]="form.mes">
+            </div>
+            <div class="flex flex-col gap-2">
+                <label for="session-name" class="text-sm font-semibold">Sesión</label>
+                <input id="session-name" class="plan-control" [(ngModel)]="form.nombre" placeholder="Ej. 1. Conociéndonos">
+            </div>
+            <div class="md:col-span-2 flex flex-col gap-2">
+                <label for="session-participants" class="text-sm font-semibold">Participantes</label>
+                <textarea id="session-participants" pTextarea [(ngModel)]="form.participantes" rows="2" class="w-full"></textarea>
+            </div>
+            <div class="md:col-span-2 flex flex-col gap-2">
+                <label for="session-objective" class="text-sm font-semibold">Objetivo</label>
+                <textarea id="session-objective" pTextarea [(ngModel)]="form.objetivo" rows="2" class="w-full"></textarea>
+            </div>
+            <div class="md:col-span-2 flex flex-col gap-2">
+                <label for="session-activities" class="text-sm font-semibold">Actividades</label>
+                <textarea id="session-activities" pTextarea [(ngModel)]="form.actividades" rows="3" class="w-full"></textarea>
+            </div>
+            <div class="md:col-span-2 flex flex-col gap-2">
+                <label for="session-indicators" class="text-sm font-semibold">Indicadores de avance</label>
+                <textarea id="session-indicators" pTextarea [(ngModel)]="form.indicadores" rows="3" class="w-full"></textarea>
+            </div>
+        </div>
+        <ng-template pTemplate="footer">
+            <p-button label="Cancelar" icon="bi bi-x-circle" [text]="true" severity="secondary"
+                (onClick)="editing = false" />
+            <p-button label="Guardar sesión" icon="bi bi-check-circle" (onClick)="save()"
+                [loading]="saving()"
+                [disabled]="saving() || loadingPlan() || !!loadError || !selectedPatientId || !form.nombre || !form.mes || !form.participantes || !form.objetivo || !form.actividades || !form.indicadores" />
+        </ng-template>
+        @if (saveError) {
+            <p class="mt-3 text-red-600" role="alert">{{ saveError }}</p>
+        }
+    </p-dialog>
+</section>

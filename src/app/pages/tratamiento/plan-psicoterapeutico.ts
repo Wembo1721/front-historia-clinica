@@ -1,0 +1,317 @@
+import { afterNextRender, Component, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
+import { SelectModule } from 'primeng/select';
+import { TextareaModule } from 'primeng/textarea';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Paciente } from '../../models/paciente.model';
+import { PatientService } from '../../services/patient.service';
+import { PatientDocument, PatientDocumentsService } from '../../services/patient-documents.service';
+
+interface PlanSesion {
+    id: number;
+    pacienteId: number;
+    mes: string;
+    nombre: string;
+    participantes: string;
+    objetivo: string;
+    actividades: string;
+    indicadores: string;
+}
+
+type PlanSesionForm = Omit<PlanSesion, 'id' | 'pacienteId'>;
+
+interface PlanCabecera {
+    nombrePaciente: string;
+    cedulaPaciente: string;
+    edad: string;
+    nombreRepresentante: string;
+    cedulaRepresentante: string;
+    parentescoRepresentante: string;
+    motivoConsulta: string;
+    objetivoPlan: string;
+    fechaPrimeraSesion: string;
+    fechaHistoriaClinica: string;
+    impresionDiagnostica: string;
+}
+
+interface PlanDocumento {
+    cabecera: PlanCabecera;
+    sesiones: PlanSesion[];
+}
+
+@Component({
+    selector: 'app-tratamiento',
+    standalone: true,
+    imports: [CommonModule, FormsModule, ButtonModule, DialogModule, SelectModule, TextareaModule],
+    templateUrl: './plan-psicoterapeutico.html',
+    styles: [`
+        :host { display: block; }
+        .plan-sheet { overflow: hidden; border: 1px solid #cbd2d0; background: #fff; }
+        .plan-title { margin: 0; padding: 0.65rem 1rem; background: #b7acd8; color: #242033; text-align: center; font-size: 0.82rem; font-weight: 800; }
+        .plan-tools { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; padding: 1rem; border-bottom: 1px solid #cbd2d0; }
+        .plan-header { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .plan-field { min-width: 0; padding: 0.65rem 0.75rem; border-right: 1px solid #cbd2d0; border-bottom: 1px solid #cbd2d0; }
+        .plan-field:nth-child(4n) { border-right: 0; }
+        .plan-field.wide { grid-column: 1 / -1; border-right: 0; }
+        .plan-label { display: block; margin-bottom: 0.3rem; color: #34313c; font-size: 0.77rem; font-weight: 700; }
+        .plan-control { width: 100%; min-height: 2.4rem; padding: 0.45rem 0.55rem; border: 1px solid #c5c1ce; border-radius: 2px; background: #fff; color: #24232a; font: inherit; }
+        textarea.plan-control { min-height: 5rem; resize: vertical; }
+        .plan-table-wrap { overflow-x: auto; }
+        .plan-table { width: 100%; min-width: 800px; border-collapse: collapse; table-layout: fixed; }
+        .plan-table th, .plan-table td { border: 1px solid #cbd2d0; padding: 0.6rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+        .plan-table th { background: #356b58; color: #fff; font-size: 0.75rem; }
+        .plan-table td { color: #313a37; font-size: 0.78rem; line-height: 1.45; white-space: pre-line; }
+        .plan-table tbody tr:nth-child(even) { background: #f3f6f5; }
+        .empty-plan { padding: 2rem 1rem; color: #687571; text-align: center; }
+        .month-title { margin: 0; padding: 0.55rem 0.75rem; border-top: 1px solid #cbd2d0; border-bottom: 1px solid #cbd2d0; font-size: 0.82rem; font-weight: 800; text-transform: capitalize; }
+        @media (max-width: 760px) {
+            .plan-header { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .plan-field:nth-child(4n) { border-right: 1px solid #cbd2d0; }
+            .plan-field:nth-child(2n) { border-right: 0; }
+        }
+        @media print {
+            .no-print { display: none !important; }
+            .plan-sheet { border: 0; }
+            .plan-title, .plan-table th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+            .plan-control { border: 0; padding-left: 0; }
+            textarea.plan-control { min-height: 2rem; }
+            .plan-table-wrap { overflow: visible; }
+            .plan-table { min-width: 0; }
+        }
+    `]
+})
+export class Tratamiento {
+    private readonly patientService = inject(PatientService);
+    private readonly patientDocumentsService = inject(PatientDocumentsService);
+
+    patients: Paciente[] = [];
+    selectedPatientId: number | null = null;
+    sessions: PlanSesion[] = [];
+    readonly loadingPlan = signal(false);
+    readonly saving = signal(false);
+    loadError = '';
+    saveError = '';
+    saveSuccess = '';
+    readonly plan: PlanCabecera = this.emptyPlan();
+    private readonly planByPatient: Record<number, PlanCabecera> = {};
+    private loadedPlanPatientId: number | null = null;
+    private planDocumentId: number | null = null;
+    editing = false;
+    editingId: number | null = null;
+    form: PlanSesionForm = this.emptyForm();
+    private nextSessionId = 1;
+
+    get selectedPatient(): Paciente | undefined {
+        return this.patients.find((patient) => patient.idPa === this.selectedPatientId);
+    }
+
+    get patientSessions(): PlanSesion[] {
+        return this.sessions.filter((session) => session.pacienteId === this.selectedPatientId);
+    }
+
+    get patientMonths(): string[] {
+        return [...new Set(this.patientSessions.map((session) => session.mes))].sort();
+    }
+
+    sessionsForMonth(month: string): PlanSesion[] {
+        return this.patientSessions.filter((session) => session.mes === month);
+    }
+
+    monthLabel(month: string): string {
+        const [year, value] = month.split('-').map(Number);
+        return new Date(year, value - 1, 1).toLocaleDateString('es-EC', { month: 'long', year: 'numeric' });
+    }
+
+    constructor() {
+        afterNextRender(() => {
+            this.patientService.listPatients().subscribe({
+                next: (patients) => this.patients = patients
+            });
+        });
+    }
+
+    startCreate(): void {
+        if (this.selectedPatientId === null || this.loadingPlan() || this.loadError) return;
+        this.editingId = null;
+        this.form = this.emptyForm();
+        this.saveError = '';
+        this.saveSuccess = '';
+        this.form.mes = this.currentMonth();
+        this.form.nombre = `${this.patientSessions.length + 1}. `;
+        if (this.selectedPatient) {
+            this.form.participantes = `${this.selectedPatient.nombres} ${this.selectedPatient.apellidos}`;
+            this.plan.parentescoRepresentante = this.selectedPatient.parentescoResponsable || '';
+        }
+        this.editing = true;
+    }
+
+    startEdit(session: PlanSesion): void {
+        if (this.saving() || this.loadingPlan() || this.loadError) return;
+        this.editingId = session.id;
+        this.saveError = '';
+        this.saveSuccess = '';
+        this.form = {
+            mes: session.mes,
+            nombre: session.nombre,
+            participantes: session.participantes,
+            objetivo: session.objetivo,
+            actividades: session.actividades,
+            indicadores: session.indicadores
+        };
+        this.editing = true;
+    }
+
+    save(): void {
+        const patientId = this.selectedPatientId;
+        if (patientId === null || this.saving() || this.loadingPlan() || this.loadError) return;
+
+        const nextSessions = this.editingId === null
+            ? [...this.sessions, {
+                id: this.nextSessionId++,
+                pacienteId: patientId,
+                ...this.form
+            }]
+            : this.sessions.map((session) => session.id === this.editingId
+                && session.pacienteId === patientId
+                ? { ...session, ...this.form }
+                : session);
+        this.persistPlan(patientId, nextSessions, true);
+    }
+
+    savePlan(): void {
+        const patientId = this.selectedPatientId;
+        if (patientId === null || this.saving() || this.loadingPlan() || this.loadError) return;
+        this.persistPlan(patientId, this.patientSessions, false);
+    }
+
+    private emptyForm(): PlanSesionForm {
+        return { mes: this.currentMonth(), nombre: '', participantes: '', objetivo: '', actividades: '', indicadores: '' };
+    }
+
+    onPatientChange(patientId: number | null): void {
+        if (this.loadedPlanPatientId !== null) {
+            this.planByPatient[this.loadedPlanPatientId] = { ...this.plan };
+        }
+        this.loadedPlanPatientId = patientId;
+        this.planDocumentId = null;
+        this.loadError = '';
+        this.saveError = '';
+        this.saveSuccess = '';
+        Object.assign(this.plan, patientId === null
+            ? this.emptyPlan()
+            : this.planByPatient[patientId] ?? this.emptyPlan());
+        const patient = this.patients.find((item) => item.idPa === patientId);
+        if (patientId === null || !patient) {
+            this.loadingPlan.set(false);
+            return;
+        }
+        if (patientId !== null && !this.planByPatient[patientId]) {
+            this.plan.nombrePaciente = `${patient.nombres} ${patient.apellidos}`;
+            this.plan.cedulaPaciente = patient.cedula || '';
+            this.plan.edad = this.calculateAge(patient.fechaNacimiento);
+            this.plan.parentescoRepresentante = patient.parentescoResponsable || '';
+            if (patient.responsable) {
+                this.plan.nombreRepresentante = `${patient.responsable.nombres} ${patient.responsable.apellidos}`.trim();
+                this.plan.cedulaRepresentante = patient.responsable.cedula;
+            }
+        }
+
+        this.loadingPlan.set(true);
+        this.patientDocumentsService.listTreatmentPlans<PlanDocumento>(patientId).subscribe({
+            next: (documents) => {
+                if (this.selectedPatientId !== patientId) return;
+                const document = documents[0];
+                if (!document) return;
+
+                this.loadPlanDocument(document, patientId);
+            },
+            error: (error: unknown) => {
+                if (this.selectedPatientId === patientId) {
+                    this.loadError = this.errorMessage(error, 'No se pudo cargar el plan guardado.');
+                    this.loadingPlan.set(false);
+                }
+            },
+            complete: () => {
+                if (this.selectedPatientId === patientId) this.loadingPlan.set(false);
+            }
+        });
+    }
+
+    printPlan(): void {
+        window.print();
+    }
+
+    private currentMonth(): string {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    private persistPlan(patientId: number, sessions: PlanSesion[], closeEditor: boolean): void {
+        this.saving.set(true);
+        this.saveError = '';
+        this.saveSuccess = '';
+        const datos: PlanDocumento = {
+            cabecera: { ...this.plan },
+            sesiones: sessions.map((session) => ({ ...session }))
+        };
+        const request = this.planDocumentId === null
+            ? this.patientDocumentsService.createTreatmentPlan({ pacienteId: patientId, psicologoId: null, datos })
+            : this.patientDocumentsService.updateTreatmentPlan(this.planDocumentId, datos);
+
+        request.subscribe({
+            next: (document: PatientDocument<PlanDocumento>) => {
+                if (this.selectedPatientId !== patientId) return;
+                this.planDocumentId = document.id;
+                this.sessions = [...this.sessions.filter((session) => session.pacienteId !== patientId), ...sessions];
+                this.planByPatient[patientId] = { ...this.plan };
+                this.saveSuccess = 'Plan y sesiones guardados correctamente.';
+                if (closeEditor) this.editing = false;
+            },
+            error: (error: unknown) => {
+                if (this.selectedPatientId === patientId) {
+                    this.saveError = this.errorMessage(error, 'No se pudo guardar el plan ni la sesión.');
+                }
+                this.saving.set(false);
+            },
+            complete: () => this.saving.set(false)
+        });
+    }
+
+    private loadPlanDocument(document: PatientDocument<PlanDocumento>, patientId: number): void {
+        this.planDocumentId = document.id;
+        Object.assign(this.plan, document.datos.cabecera);
+        this.planByPatient[patientId] = { ...this.plan };
+        const sessions = document.datos.sesiones.map((session) => ({ ...session, pacienteId: patientId }));
+        this.sessions = [...this.sessions.filter((session) => session.pacienteId !== patientId), ...sessions];
+        this.nextSessionId = Math.max(0, ...this.sessions.map((session) => session.id)) + 1;
+    }
+
+    private errorMessage(error: unknown, fallback: string): string {
+        if (error instanceof HttpErrorResponse && typeof error.error?.message === 'string') {
+            return error.error.message;
+        }
+        return fallback;
+    }
+
+    private calculateAge(birthDate: string): string {
+        if (!birthDate) return '';
+        const birth = new Date(birthDate);
+        if (Number.isNaN(birth.getTime())) return '';
+        const now = new Date();
+        let age = now.getFullYear() - birth.getFullYear();
+        if (now.getMonth() < birth.getMonth()
+            || (now.getMonth() === birth.getMonth() && now.getDate() < birth.getDate())) age--;
+        return String(age);
+    }
+
+    private emptyPlan(): PlanCabecera {
+        return {
+            nombrePaciente: '', cedulaPaciente: '', edad: '', nombreRepresentante: '',
+            cedulaRepresentante: '', parentescoRepresentante: '', motivoConsulta: '',
+            objetivoPlan: '', fechaPrimeraSesion: '', fechaHistoriaClinica: '', impresionDiagnostica: ''
+        };
+    }
+}

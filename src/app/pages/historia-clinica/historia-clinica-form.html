@@ -1,0 +1,183 @@
+<section class="clinical-sheet">
+    <h1 class="clinical-title">Historia Clínica Psicológica</h1>
+
+    <div class="clinical-toolbar no-print">
+        <div class="flex flex-col gap-2 w-full md:w-auto">
+            <label for="clinical-patient" class="clinical-label">Vincular paciente</label>
+            <p-select inputId="clinical-patient" [options]="patients" optionValue="idPa"
+                placeholder="Seleccionar paciente" [filter]="true" filterBy="nombres,apellidos,cedula"
+                [showClear]="true" [(ngModel)]="selectedPatientId"
+                (ngModelChange)="onPatientChange($event)" class="w-full md:w-80">
+                <ng-template #selectedItem let-patient>{{ patient.nombres }} {{ patient.apellidos }}</ng-template>
+                <ng-template #item let-patient>
+                    <div class="flex flex-col">
+                        <span class="font-medium">{{ patient.nombres }} {{ patient.apellidos }}</span>
+                        <small class="text-surface-500 text-xs">Cédula: {{ patient.cedula }}</small>
+                    </div>
+                </ng-template>
+            </p-select>
+            @if (lookupLoading) {
+                <small class="text-surface-500">Cargando pacientes...</small>
+            }
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <p-button label="Guardar historia clínica" icon="bi bi-check-circle" (onClick)="saveClinicalForm()"
+                [loading]="saving"
+                [disabled]="!selectedPatientId || loadingDocument || saving || !!loadError" />
+            <p-button label="Imprimir / Guardar PDF" icon="bi bi-printer" [outlined]="true" (onClick)="printForm()" />
+        </div>
+    </div>
+
+    @if (loadingDocument) {
+        <p class="clinical-cell" role="status">Cargando historia clínica guardada...</p>
+    }
+    @if (loadError) {
+        <p class="clinical-cell text-red-600" role="alert">{{ loadError }}</p>
+    }
+    @if (saveError) {
+        <p class="clinical-cell text-red-600" role="alert">{{ saveError }}</p>
+    }
+    @if (saveSuccess) {
+        <p class="clinical-cell text-green-700" role="status">{{ saveSuccess }}</p>
+    }
+
+    <div class="clinical-metadata">
+        <div class="clinical-cell">
+            <label class="clinical-label" for="elaboration-date">Fecha de elaboración</label>
+            <input id="elaboration-date" class="clinical-control" type="date" [(ngModel)]="data['elaborationDate']">
+        </div>
+        <div class="clinical-cell">
+            <label class="clinical-label" for="first-attention-date">Fecha de primera atención</label>
+            <input id="first-attention-date" class="clinical-control" type="date" [(ngModel)]="data['firstAttentionDate']">
+        </div>
+        <div class="clinical-cell">
+            <label class="clinical-label" for="clinical-record-number">N.° H.C.</label>
+            <input id="clinical-record-number" class="clinical-control" [(ngModel)]="data['clinicalRecordNumber']">
+        </div>
+        <div class="clinical-cell">
+            <label class="clinical-label" for="establishment">Establecimiento</label>
+            <input id="establishment" class="clinical-control" [(ngModel)]="data['establishment']">
+        </div>
+        <div class="clinical-cell full">
+            <label class="clinical-label" for="unique-code">Unicódigo</label>
+            <input id="unique-code" class="clinical-control" [(ngModel)]="data['uniqueCode']">
+        </div>
+    </div>
+
+    <fieldset class="clinical-section">
+        <legend>1) Datos de identificación</legend>
+        <div class="clinical-grid">
+            @for (field of blocks[0].fields; track field.key) {
+                <div class="clinical-cell" [class.full]="field.wide">
+                    <label class="clinical-label" [for]="field.key">{{ field.label }}</label>
+                    <input class="clinical-control" [id]="field.key" [type]="field.type || 'text'"
+                        [(ngModel)]="data[field.key]">
+                </div>
+            }
+        </div>
+    </fieldset>
+
+    <fieldset class="clinical-section">
+        <legend>2) Datos familiares</legend>
+        <div class="clinical-grid family-parents">
+            <h2 class="subheading">Datos de la madre</h2>
+            @for (field of motherFields; track field.key) {
+                <div class="clinical-cell" [class.full]="field.wide">
+                    <label class="clinical-label" [for]="field.key">{{ field.label }}</label>
+                    <input class="clinical-control" [id]="field.key" [type]="field.type || 'text'"
+                        [(ngModel)]="data[field.key]">
+                </div>
+            }
+            <h2 class="subheading">Datos del padre</h2>
+            @for (field of fatherFields; track field.key) {
+                <div class="clinical-cell" [class.full]="field.wide">
+                    <label class="clinical-label" [for]="field.key">{{ field.label }}</label>
+                    <input class="clinical-control" [id]="field.key" [type]="field.type || 'text'"
+                        [(ngModel)]="data[field.key]">
+                </div>
+            }
+            <div class="clinical-cell full">
+                <label class="clinical-label" for="relevant-family-data">Datos relevantes</label>
+                <textarea id="relevant-family-data" class="clinical-control" [(ngModel)]="data['relevantFamilyData']"></textarea>
+            </div>
+        </div>
+
+        <div class="subheading">Datos de hermanos y/o familiares que convivan en casa</div>
+        @for (member of familyMembers; track $index; let i = $index) {
+            <div class="family-row">
+                <div class="family-fields">
+                    <div>
+                        <label class="clinical-label" [for]="'relative-name-' + i">Nombre</label>
+                        <input class="clinical-control" [id]="'relative-name-' + i" [(ngModel)]="member.nombre">
+                    </div>
+                    <div>
+                        <label class="clinical-label" [for]="'relative-age-' + i">Edad</label>
+                        <input class="clinical-control" [id]="'relative-age-' + i" type="number" [(ngModel)]="member.edad">
+                    </div>
+                    <div>
+                        <label class="clinical-label" [for]="'relative-kinship-' + i">Parentesco</label>
+                        <input class="clinical-control" [id]="'relative-kinship-' + i" [(ngModel)]="member.parentesco">
+                    </div>
+                    <div>
+                        <label class="clinical-label" [for]="'relative-cohabits-' + i">Convive</label>
+                        <select class="clinical-control" [id]="'relative-cohabits-' + i" [(ngModel)]="member.convive">
+                            <option value="">Seleccionar</option>
+                            <option value="Sí">Sí</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="clinical-label" [for]="'relative-relationship-' + i">Tipo de relación</label>
+                        <select class="clinical-control" [id]="'relative-relationship-' + i" [(ngModel)]="member.relacion">
+                            <option value="">Seleccionar</option>
+                            <option value="Cercana">Cercana</option>
+                            <option value="Conflictiva">Conflictiva</option>
+                            <option value="Distante">Distante</option>
+                        </select>
+                    </div>
+                </div>
+                @if (familyMembers.length > 1) {
+                    <div class="no-print mt-2 text-right">
+                        <p-button label="Quitar familiar" icon="bi bi-trash" [text]="true" severity="danger"
+                            (onClick)="removeFamilyMember(i)" />
+                    </div>
+                }
+            </div>
+        }
+        <div class="no-print p-3">
+            <p-button label="Agregar familiar" icon="bi bi-plus-circle" [text]="true" (onClick)="addFamilyMember()" />
+        </div>
+    </fieldset>
+
+    @for (block of blocks.slice(1); track block.title) {
+        @if (block.title === 'Etapa prenatal') {
+            <h2 class="major-heading">4) Psicoanamnesis personal y familiar</h2>
+        }
+        @if (block.title === '5) Examen de funciones: memoria y orientación') {
+            <h2 class="major-heading">5) Examen de funciones</h2>
+        }
+        <fieldset class="clinical-section">
+            <legend>{{ block.title }}</legend>
+            <div class="clinical-grid">
+                @for (field of block.fields; track field.key) {
+                    <div class="clinical-cell" [class.full]="field.wide">
+                        <label class="clinical-label" [for]="field.key">{{ field.label }}</label>
+                        @if (field.type === 'textarea') {
+                            <textarea class="clinical-control" [id]="field.key" [(ngModel)]="data[field.key]"></textarea>
+                        } @else if (field.type === 'select') {
+                            <select class="clinical-control" [id]="field.key" [(ngModel)]="data[field.key]">
+                                <option value="">Seleccionar</option>
+                                @for (option of field.options; track option) {
+                                    <option [value]="option">{{ option }}</option>
+                                }
+                            </select>
+                        } @else {
+                            <input class="clinical-control" [id]="field.key" [type]="field.type || 'text'"
+                                [(ngModel)]="data[field.key]">
+                        }
+                    </div>
+                }
+            </div>
+        </fieldset>
+    }
+</section>

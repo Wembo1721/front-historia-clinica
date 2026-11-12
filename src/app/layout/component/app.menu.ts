@@ -30,7 +30,8 @@ export class AppMenu {
                     { label: 'Psicólogos', icon: 'bi bi-person', routerLink: ['/psicologos'] },
                     { label: 'Pacientes', icon: 'bi bi-people', routerLink: ['/pacientes'] },
                     { label: 'Citas', icon: 'bi bi-calendar-event', routerLink: ['/citas'] },
-                    { label: 'Historias clínicas', icon: 'bi bi-file-earmark-text', routerLink: ['/historias-clinicas'] },
+                    { label: 'Historia Clínica', icon: 'bi bi-file-earmark-medical', routerLink: ['/historia-clinica'] },
+                    { label: 'Plan Psicoterapéutico', icon: 'bi bi-clipboard2-pulse', routerLink: ['/tratamiento'] },
                     { label: 'Disponibilidades', icon: 'bi bi-clock', routerLink: ['/disponibilidades'] }
                 ]
             }

@@ -1,3 +1,5 @@
+import { Responsable } from './responsable.model';
+
 export interface Paciente {
     idPa: number;
     cedula: string;
@@ -10,4 +12,6 @@ export interface Paciente {
     direccion: string;
     estado: string;
     fechaCreacion: string;
+    responsable?: Responsable | null;
+    parentescoResponsable?: string | null;
 }
