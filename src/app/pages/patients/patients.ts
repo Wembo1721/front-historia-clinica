@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { afterNextRender, ChangeDetectorRef, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
@@ -48,12 +48,12 @@ type PacienteForm = Omit<PacienteRequest, 'fechaNacimiento' | 'responsable' | 'p
     ],
     templateUrl: './patients.html'
 })
-export class Patients implements OnInit {
+export class Patients {
     private readonly patientService = inject(PatientService);
     private readonly changeDetector = inject(ChangeDetectorRef);
 
     patients: Paciente[] = [];
-    loading = true;
+    loading = false;
     showForm = false;
     selectedPatientId: number | null = null;
 
@@ -71,8 +71,8 @@ export class Patients implements OnInit {
         { label: 'México (+52)', value: 'MEXICO' }
     ];
 
-    ngOnInit(): void {
-        this.load(false);
+    constructor() {
+        afterNextRender(() => this.load());
     }
 
     // 🔥 CORREGIDO: Ahora usa la función centralizada para garantizar que codigoPais siempre tenga valor

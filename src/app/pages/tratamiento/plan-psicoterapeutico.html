@@ -1,4 +1,5 @@
 <section class="plan-sheet">
+    <p-toast />
     <h1 class="plan-title">Plan psicoterapéutico</h1>
 
     <div class="plan-tools">
@@ -31,23 +32,15 @@
     @if (loadingPlan()) {
         <p class="empty-plan" role="status">Cargando plan guardado...</p>
     }
-    @if (loadError) {
-        <p class="empty-plan text-red-600" role="alert">{{ loadError }}</p>
-    }
-    @if (saveError) {
-        <p class="empty-plan text-red-600" role="alert">{{ saveError }}</p>
-    }
-    @if (saveSuccess) {
-        <p class="empty-plan text-green-700" role="status">{{ saveSuccess }}</p>
-    }
-
     <div class="plan-header">
-        <div class="plan-field"><label class="plan-label" for="plan-patient-name">Nombre</label><input id="plan-patient-name" class="plan-control" [(ngModel)]="plan.nombrePaciente"></div>
-        <div class="plan-field"><label class="plan-label" for="plan-patient-id">Número de cédula</label><input id="plan-patient-id" class="plan-control" [(ngModel)]="plan.cedulaPaciente"></div>
-        <div class="plan-field"><label class="plan-label" for="plan-age">Edad</label><input id="plan-age" class="plan-control" type="number" [(ngModel)]="plan.edad"></div>
-        <div class="plan-field"><label class="plan-label" for="plan-representative">Nombre del representante</label><input id="plan-representative" class="plan-control" [(ngModel)]="plan.nombreRepresentante" readonly></div>
-        <div class="plan-field"><label class="plan-label" for="plan-representative-id">Cédula del representante</label><input id="plan-representative-id" class="plan-control" [(ngModel)]="plan.cedulaRepresentante" readonly></div>
-        <div class="plan-field"><label class="plan-label" for="plan-relationship">Parentesco del representante</label><input id="plan-relationship" class="plan-control" [(ngModel)]="plan.parentescoRepresentante" readonly></div>
+        <div class="plan-field"><label class="plan-label" for="plan-patient-name">Nombre</label><input id="plan-patient-name" class="plan-control" [value]="plan.nombrePaciente" readonly></div>
+        <div class="plan-field"><label class="plan-label" for="plan-patient-id">Número de cédula</label><input id="plan-patient-id" class="plan-control" [value]="plan.cedulaPaciente" readonly></div>
+        <div class="plan-field"><label class="plan-label" for="plan-age">Edad</label><input id="plan-age" class="plan-control" type="number" [value]="plan.edad" readonly></div>
+        @if (selectedPatientIsMinor) {
+            <div class="plan-field"><label class="plan-label" for="plan-representative">Nombre del representante</label><input id="plan-representative" class="plan-control" [value]="plan.nombreRepresentante" readonly></div>
+            <div class="plan-field"><label class="plan-label" for="plan-representative-id">Cédula del representante</label><input id="plan-representative-id" class="plan-control" [value]="plan.cedulaRepresentante" readonly></div>
+            <div class="plan-field"><label class="plan-label" for="plan-relationship">Parentesco del representante</label><input id="plan-relationship" class="plan-control" [value]="selectedPatient?.parentescoResponsable || ''" readonly></div>
+        }
         <div class="plan-field"><label class="plan-label" for="plan-first-session">Fecha de primera sesión</label><input id="plan-first-session" class="plan-control" type="date" [(ngModel)]="plan.fechaPrimeraSesion"></div>
         <div class="plan-field"><label class="plan-label" for="plan-clinical-history-date">Fecha de historia clínica</label><input id="plan-clinical-history-date" class="plan-control" type="date" [(ngModel)]="plan.fechaHistoriaClinica"></div>
         <div class="plan-field wide"><label class="plan-label" for="plan-diagnosis">Impresión diagnóstica</label><textarea id="plan-diagnosis" class="plan-control" [(ngModel)]="plan.impresionDiagnostica" rows="2"></textarea></div>
@@ -74,9 +67,9 @@
                                 <tr>
                                     <td>
                                         <div class="flex items-start justify-between gap-1">
-                                            <span>{{ session.nombre }}</span>
+                                            <span>{{ sessionLabel(session) }}</span>
                                             <p-button class="no-print" icon="bi bi-pencil" [text]="true" [rounded]="true"
-                                                [ariaLabel]="'Editar ' + session.nombre" (onClick)="startEdit(session)" />
+                                                [ariaLabel]="'Editar ' + sessionLabel(session)" (onClick)="startEdit(session)" />
                                         </div>
                                     </td>
                                     <td>{{ session.participantes }}</td>
@@ -104,8 +97,8 @@
                 <input id="session-month" type="month" class="plan-control" [(ngModel)]="form.mes">
             </div>
             <div class="flex flex-col gap-2">
-                <label for="session-name" class="text-sm font-semibold">Sesión</label>
-                <input id="session-name" class="plan-control" [(ngModel)]="form.nombre" placeholder="Ej. 1. Conociéndonos">
+                <label for="session-name" class="text-sm font-semibold">Título de la sesión</label>
+                <input id="session-name" class="plan-control" [(ngModel)]="form.nombre" placeholder="Ej. Conociéndonos">
             </div>
             <div class="md:col-span-2 flex flex-col gap-2">
                 <label for="session-participants" class="text-sm font-semibold">Participantes</label>
@@ -131,8 +124,5 @@
                 [loading]="saving()"
                 [disabled]="saving() || loadingPlan() || !!loadError || !selectedPatientId || !form.nombre || !form.mes || !form.participantes || !form.objetivo || !form.actividades || !form.indicadores" />
         </ng-template>
-        @if (saveError) {
-            <p class="mt-3 text-red-600" role="alert">{{ saveError }}</p>
-        }
     </p-dialog>
 </section>

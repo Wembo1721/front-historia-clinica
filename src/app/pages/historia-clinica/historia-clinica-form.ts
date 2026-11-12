@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { HttpErrorResponse } from '@angular/common/http';
+import { of, switchMap } from 'rxjs';
 import { Paciente } from '../../models/paciente.model';
 import { PatientService } from '../../services/patient.service';
 import { PatientDocument, PatientDocumentsService } from '../../services/patient-documents.service';
@@ -299,10 +300,14 @@ export class HistoriaClinicaFormPage {
 
         this.populatePatientData(patient);
         this.loadingDocument = true;
-        this.patientDocumentsService.listClinicalForms<ClinicalFormDocument>(patientId).subscribe({
-            next: (documents) => {
-                if (this.selectedPatientId !== patientId || documents.length === 0) return;
-                this.loadClinicalDocument(documents[0]);
+        this.patientDocumentsService.listClinicalFormSummaries(patientId).pipe(
+            switchMap((documents) => documents.length
+                ? this.patientDocumentsService.getClinicalForm<ClinicalFormDocument>(documents[0].id)
+                : of(null))
+        ).subscribe({
+            next: (document) => {
+                if (this.selectedPatientId !== patientId || !document) return;
+                this.loadClinicalDocument(document);
             },
             error: (error: unknown) => {
                 if (this.selectedPatientId === patientId) {

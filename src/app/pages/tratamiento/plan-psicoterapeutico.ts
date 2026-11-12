@@ -6,13 +6,21 @@ import { DialogModule } from 'primeng/dialog';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { HttpErrorResponse } from '@angular/common/http';
+import { MessageService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
+import { of, switchMap } from 'rxjs';
 import { Paciente } from '../../models/paciente.model';
 import { PatientService } from '../../services/patient.service';
-import { PatientDocument, PatientDocumentsService } from '../../services/patient-documents.service';
+import {
+    PatientDocumentsService,
+    TreatmentPlan,
+    TreatmentPlanRequest
+} from '../../services/patient-documents.service';
 
 interface PlanSesion {
     id: number;
     pacienteId: number;
+    numeroSesion: number;
     mes: string;
     nombre: string;
     participantes: string;
@@ -21,7 +29,7 @@ interface PlanSesion {
     indicadores: string;
 }
 
-type PlanSesionForm = Omit<PlanSesion, 'id' | 'pacienteId'>;
+type PlanSesionForm = Omit<PlanSesion, 'id' | 'pacienteId' | 'numeroSesion'>;
 
 interface PlanCabecera {
     nombrePaciente: string;
@@ -29,7 +37,6 @@ interface PlanCabecera {
     edad: string;
     nombreRepresentante: string;
     cedulaRepresentante: string;
-    parentescoRepresentante: string;
     motivoConsulta: string;
     objetivoPlan: string;
     fechaPrimeraSesion: string;
@@ -37,15 +44,11 @@ interface PlanCabecera {
     impresionDiagnostica: string;
 }
 
-interface PlanDocumento {
-    cabecera: PlanCabecera;
-    sesiones: PlanSesion[];
-}
-
 @Component({
     selector: 'app-tratamiento',
     standalone: true,
-    imports: [CommonModule, FormsModule, ButtonModule, DialogModule, SelectModule, TextareaModule],
+    imports: [CommonModule, FormsModule, ButtonModule, DialogModule, SelectModule, TextareaModule, ToastModule],
+    providers: [MessageService],
     templateUrl: './plan-psicoterapeutico.html',
     styles: [`
         :host { display: block; }
@@ -86,6 +89,7 @@ interface PlanDocumento {
 export class Tratamiento {
     private readonly patientService = inject(PatientService);
     private readonly patientDocumentsService = inject(PatientDocumentsService);
+    private readonly messageService = inject(MessageService);
 
     patients: Paciente[] = [];
     selectedPatientId: number | null = null;
@@ -93,8 +97,6 @@ export class Tratamiento {
     readonly loadingPlan = signal(false);
     readonly saving = signal(false);
     loadError = '';
-    saveError = '';
-    saveSuccess = '';
     readonly plan: PlanCabecera = this.emptyPlan();
     private readonly planByPatient: Record<number, PlanCabecera> = {};
     private loadedPlanPatientId: number | null = null;
@@ -102,10 +104,15 @@ export class Tratamiento {
     editing = false;
     editingId: number | null = null;
     form: PlanSesionForm = this.emptyForm();
-    private nextSessionId = 1;
+    private nextSessionId = -1;
 
     get selectedPatient(): Paciente | undefined {
         return this.patients.find((patient) => patient.idPa === this.selectedPatientId);
+    }
+
+    get selectedPatientIsMinor(): boolean {
+        const age = this.calculateAge(this.selectedPatient?.fechaNacimiento ?? '');
+        return age !== '' && Number(age) < 18;
     }
 
     get patientSessions(): PlanSesion[] {
@@ -137,13 +144,10 @@ export class Tratamiento {
         if (this.selectedPatientId === null || this.loadingPlan() || this.loadError) return;
         this.editingId = null;
         this.form = this.emptyForm();
-        this.saveError = '';
-        this.saveSuccess = '';
         this.form.mes = this.currentMonth();
-        this.form.nombre = `${this.patientSessions.length + 1}. `;
+        this.form.nombre = '';
         if (this.selectedPatient) {
             this.form.participantes = `${this.selectedPatient.nombres} ${this.selectedPatient.apellidos}`;
-            this.plan.parentescoRepresentante = this.selectedPatient.parentescoResponsable || '';
         }
         this.editing = true;
     }
@@ -151,8 +155,6 @@ export class Tratamiento {
     startEdit(session: PlanSesion): void {
         if (this.saving() || this.loadingPlan() || this.loadError) return;
         this.editingId = session.id;
-        this.saveError = '';
-        this.saveSuccess = '';
         this.form = {
             mes: session.mes,
             nombre: session.nombre,
@@ -170,8 +172,9 @@ export class Tratamiento {
 
         const nextSessions = this.editingId === null
             ? [...this.sessions, {
-                id: this.nextSessionId++,
+                id: this.nextSessionId--,
                 pacienteId: patientId,
+                numeroSesion: this.patientSessions.length + 1,
                 ...this.form
             }]
             : this.sessions.map((session) => session.id === this.editingId
@@ -198,8 +201,6 @@ export class Tratamiento {
         this.loadedPlanPatientId = patientId;
         this.planDocumentId = null;
         this.loadError = '';
-        this.saveError = '';
-        this.saveSuccess = '';
         Object.assign(this.plan, patientId === null
             ? this.emptyPlan()
             : this.planByPatient[patientId] ?? this.emptyPlan());
@@ -208,29 +209,26 @@ export class Tratamiento {
             this.loadingPlan.set(false);
             return;
         }
-        if (patientId !== null && !this.planByPatient[patientId]) {
-            this.plan.nombrePaciente = `${patient.nombres} ${patient.apellidos}`;
-            this.plan.cedulaPaciente = patient.cedula || '';
-            this.plan.edad = this.calculateAge(patient.fechaNacimiento);
-            this.plan.parentescoRepresentante = patient.parentescoResponsable || '';
-            if (patient.responsable) {
-                this.plan.nombreRepresentante = `${patient.responsable.nombres} ${patient.responsable.apellidos}`.trim();
-                this.plan.cedulaRepresentante = patient.responsable.cedula;
-            }
-        }
+        this.populatePatientData(patient);
 
         this.loadingPlan.set(true);
-        this.patientDocumentsService.listTreatmentPlans<PlanDocumento>(patientId).subscribe({
-            next: (documents) => {
+        this.patientDocumentsService.listTreatmentPlanSummaries(patientId).pipe(
+            switchMap((documents) => documents.length
+                ? this.patientDocumentsService.getTreatmentPlan(documents[0].id)
+                : of(null))
+        ).subscribe({
+            next: (document) => {
                 if (this.selectedPatientId !== patientId) return;
-                const document = documents[0];
-                if (!document) return;
-
-                this.loadPlanDocument(document, patientId);
+                if (document) this.loadPlanDocument(document, patientId);
             },
             error: (error: unknown) => {
                 if (this.selectedPatientId === patientId) {
                     this.loadError = this.errorMessage(error, 'No se pudo cargar el plan guardado.');
+                    this.messageService.add({
+                        severity: 'error',
+                        summary: 'Error al cargar',
+                        detail: this.loadError
+                    });
                     this.loadingPlan.set(false);
                 }
             },
@@ -249,30 +247,38 @@ export class Tratamiento {
         return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     }
 
+    sessionLabel(session: PlanSesion): string {
+        const title = session.nombre.trim();
+        const numberPrefix = new RegExp(`^${session.numeroSesion}\\s*[.\\-:]?\\s*`);
+        return numberPrefix.test(title) ? title : `${session.numeroSesion}. ${title}`;
+    }
+
     private persistPlan(patientId: number, sessions: PlanSesion[], closeEditor: boolean): void {
         this.saving.set(true);
-        this.saveError = '';
-        this.saveSuccess = '';
-        const datos: PlanDocumento = {
-            cabecera: { ...this.plan },
-            sesiones: sessions.map((session) => ({ ...session }))
-        };
-        const request = this.planDocumentId === null
-            ? this.patientDocumentsService.createTreatmentPlan({ pacienteId: patientId, psicologoId: null, datos })
-            : this.patientDocumentsService.updateTreatmentPlan(this.planDocumentId, datos);
+        const request = this.planRequest(patientId, sessions);
+        const saveRequest = this.planDocumentId === null
+            ? this.patientDocumentsService.createTreatmentPlan(request)
+            : this.patientDocumentsService.updateTreatmentPlan(this.planDocumentId, request);
 
-        request.subscribe({
-            next: (document: PatientDocument<PlanDocumento>) => {
+        saveRequest.subscribe({
+            next: (document) => {
                 if (this.selectedPatientId !== patientId) return;
-                this.planDocumentId = document.id;
-                this.sessions = [...this.sessions.filter((session) => session.pacienteId !== patientId), ...sessions];
+                this.loadPlanDocument(document, patientId);
                 this.planByPatient[patientId] = { ...this.plan };
-                this.saveSuccess = 'Plan y sesiones guardados correctamente.';
+                this.messageService.add({
+                    severity: 'success',
+                    summary: 'Guardado',
+                    detail: 'Plan y sesiones guardados correctamente.'
+                });
                 if (closeEditor) this.editing = false;
             },
             error: (error: unknown) => {
                 if (this.selectedPatientId === patientId) {
-                    this.saveError = this.errorMessage(error, 'No se pudo guardar el plan ni la sesión.');
+                    this.messageService.add({
+                        severity: 'error',
+                        summary: 'Error al guardar',
+                        detail: this.errorMessage(error, 'No se pudo guardar el plan ni la sesión.')
+                    });
                 }
                 this.saving.set(false);
             },
@@ -280,13 +286,65 @@ export class Tratamiento {
         });
     }
 
-    private loadPlanDocument(document: PatientDocument<PlanDocumento>, patientId: number): void {
+    private loadPlanDocument(document: TreatmentPlan, patientId: number): void {
         this.planDocumentId = document.id;
-        Object.assign(this.plan, document.datos.cabecera);
+        this.plan.motivoConsulta = document.motivoConsulta ?? '';
+        this.plan.objetivoPlan = document.objetivoPlan ?? '';
+        this.plan.fechaPrimeraSesion = document.fechaPrimeraSesion ?? '';
+        this.plan.fechaHistoriaClinica = document.fechaHistoriaClinica ?? '';
+        this.plan.impresionDiagnostica = document.impresionDiagnostica ?? '';
+        const patient = this.patients.find((item) => item.idPa === patientId);
+        if (patient) this.populatePatientData(patient);
         this.planByPatient[patientId] = { ...this.plan };
-        const sessions = document.datos.sesiones.map((session) => ({ ...session, pacienteId: patientId }));
+        const sessions: PlanSesion[] = document.sesiones.map((session) => ({
+            id: session.id,
+            pacienteId: patientId,
+            numeroSesion: session.numeroSesion,
+            mes: session.mesProgramado.slice(0, 7),
+            nombre: session.titulo,
+            participantes: session.participantes,
+            objetivo: session.objetivo,
+            actividades: session.actividades,
+            indicadores: session.indicadores
+        }));
         this.sessions = [...this.sessions.filter((session) => session.pacienteId !== patientId), ...sessions];
-        this.nextSessionId = Math.max(0, ...this.sessions.map((session) => session.id)) + 1;
+        this.nextSessionId = -1;
+    }
+
+    private planRequest(patientId: number, sessions: PlanSesion[]): TreatmentPlanRequest {
+        return {
+            pacienteId: patientId,
+            psicologoId: null,
+            motivoConsulta: this.plan.motivoConsulta,
+            objetivoPlan: this.plan.objetivoPlan,
+            fechaPrimeraSesion: this.plan.fechaPrimeraSesion || null,
+            fechaHistoriaClinica: this.plan.fechaHistoriaClinica || null,
+            impresionDiagnostica: this.plan.impresionDiagnostica,
+            sesiones: sessions.map((session) => ({
+                id: session.id > 0 ? session.id : null,
+                numeroSesion: session.numeroSesion,
+                mesProgramado: `${session.mes}-01`,
+                titulo: session.nombre,
+                participantes: session.participantes,
+                objetivo: session.objetivo,
+                actividades: session.actividades,
+                indicadores: session.indicadores
+            }))
+        };
+    }
+
+    private populatePatientData(patient: Paciente): void {
+        const age = this.calculateAge(patient.fechaNacimiento);
+        this.plan.nombrePaciente = `${patient.nombres} ${patient.apellidos}`.trim();
+        this.plan.cedulaPaciente = patient.cedula || '';
+        this.plan.edad = age;
+        if (age !== '' && Number(age) < 18 && patient.responsable) {
+            this.plan.nombreRepresentante = `${patient.responsable.nombres} ${patient.responsable.apellidos}`.trim();
+            this.plan.cedulaRepresentante = patient.responsable.cedula;
+        } else {
+            this.plan.nombreRepresentante = '';
+            this.plan.cedulaRepresentante = '';
+        }
     }
 
     private errorMessage(error: unknown, fallback: string): string {
@@ -310,8 +368,8 @@ export class Tratamiento {
     private emptyPlan(): PlanCabecera {
         return {
             nombrePaciente: '', cedulaPaciente: '', edad: '', nombreRepresentante: '',
-            cedulaRepresentante: '', parentescoRepresentante: '', motivoConsulta: '',
-            objetivoPlan: '', fechaPrimeraSesion: '', fechaHistoriaClinica: '', impresionDiagnostica: ''
+            cedulaRepresentante: '', motivoConsulta: '', objetivoPlan: '', fechaPrimeraSesion: '',
+            fechaHistoriaClinica: '', impresionDiagnostica: ''
         };
     }
 }
