@@ -17,6 +17,8 @@ import { Paciente } from '../../models/paciente.model';
 import { PacienteRequest } from '../../models/paciente-request.model';
 import { Responsable } from '../../models/responsable.model';
 import { UppercaseDirective } from '@/app/shared/directives/uppercase';
+import { MessageService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
 
 type ResponsableForm = Omit<Responsable, 'fechaNacimiento'> & {
     fechaNacimiento: Date | string;
@@ -44,13 +46,16 @@ type PacienteForm = Omit<PacienteRequest, 'fechaNacimiento' | 'responsable' | 'p
         UppercaseDirective,
         TooltipModule,
         TagModule,
-        SelectModule // 🔥 Agregado para soportar p-select en el HTML
+        SelectModule,
+        ToastModule
     ],
+    providers: [MessageService],
     templateUrl: './patients.html'
 })
 export class Patients {
     private readonly patientService = inject(PatientService);
     private readonly changeDetector = inject(ChangeDetectorRef);
+    private readonly messageService = inject(MessageService);
 
     patients: Paciente[] = [];
     loading = false;
@@ -113,22 +118,44 @@ export class Patients {
             } : null
         };
 
-        if (this.selectedPatientId) {
-            this.patientService.updatePatient(this.selectedPatientId, request).subscribe({
+        const patientId = this.selectedPatientId;
+        const isEditing = patientId !== null;
+        if (patientId !== null) {
+            this.patientService.updatePatient(patientId, request).subscribe({
                 next: () => {
+                    this.messageService.add({
+                        severity: 'success',
+                        summary: 'Paciente actualizado',
+                        detail: 'Los cambios se guardaron correctamente.'
+                    });
                     this.showForm = false;
                     this.selectedPatientId = null;
                     this.changeDetector.markForCheck();
                     this.load();
-                }
+                },
+                error: () => this.messageService.add({
+                    severity: 'error',
+                    summary: 'No se pudo actualizar',
+                    detail: 'No se pudieron guardar los cambios del paciente.'
+                })
             });
         } else {
             this.patientService.createPatient(request).subscribe({
                 next: () => {
+                    this.messageService.add({
+                        severity: 'success',
+                        summary: 'Paciente creado',
+                        detail: 'El paciente se registró correctamente.'
+                    });
                     this.showForm = false;
                     this.changeDetector.markForCheck();
                     this.load();
-                }
+                },
+                error: () => this.messageService.add({
+                    severity: 'error',
+                    summary: 'No se pudo registrar',
+                    detail: 'No se pudo crear el paciente.'
+                })
             });
         }
     }
@@ -174,7 +201,22 @@ export class Patients {
     }
 
     changeStatus(patient: Paciente, action: 'en-tratamiento' | 'alta' | 'activar'): void {
-        this.patientService.changePatientStatus(patient.idPa, action).subscribe(() => this.load());
+        const statusMessages = {
+            'en-tratamiento': { summary: 'Tratamiento iniciado', detail: 'El paciente pasó a estado en tratamiento.' },
+            alta: { summary: 'Paciente dado de alta', detail: 'El estado del paciente se actualizó correctamente.' },
+            activar: { summary: 'Paciente reactivado', detail: 'El expediente del paciente fue reactivado.' }
+        } as const;
+        this.patientService.changePatientStatus(patient.idPa, action).subscribe({
+            next: () => {
+                this.messageService.add({ severity: 'success', ...statusMessages[action] });
+                this.load();
+            },
+            error: () => this.messageService.add({
+                severity: 'error',
+                summary: 'No se pudo cambiar el estado',
+                detail: 'Intenta nuevamente. El estado del paciente no fue actualizado.'
+            })
+        });
     }
 
     get isMinor(): boolean {

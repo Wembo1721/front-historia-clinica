@@ -21,6 +21,8 @@ import { TagModule } from 'primeng/tag';
 import { FloatLabelModule } from 'primeng/floatlabel';
 import { UppercaseDirective } from '@/app/shared/directives/uppercase';
 import { AuthService } from '@/app/auth/auth.service';
+import { MessageService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
 
 @Component({
     selector: 'app-appointments',
@@ -35,8 +37,10 @@ import { AuthService } from '@/app/auth/auth.service';
         TooltipModule,
         TagModule,
         FloatLabelModule,
+        ToastModule,
         UppercaseDirective,
     ],
+    providers: [MessageService],
     templateUrl: './appointments.html'
 })
 export class Appointments {
@@ -45,6 +49,7 @@ export class Appointments {
     private readonly psychologistService = inject(PsychologistService);
     private readonly changeDetector = inject(ChangeDetectorRef);
     private readonly auth = inject(AuthService);
+    private readonly messageService = inject(MessageService);
     readonly userName = this.auth.userName;
     appointments: Cita[] = [];
     patients: Paciente[] = [];
@@ -53,7 +58,6 @@ export class Appointments {
     detail: CitaDetalle | null = null;
     appointmentsLoading = false;
     appointmentsLoadError = '';
-    saveError = '';
     loading = true;
     lookupsLoading = true;
     editing = false;
@@ -132,7 +136,6 @@ export class Appointments {
     startCreate(): void {
         this.editingId = null;
         this.form = this.emptyForm();
-        this.saveError = '';
         this.editing = true;
         this.load();
     }
@@ -149,7 +152,6 @@ export class Appointments {
             observacion: item.observacion,
             creadaPor: this.userName()
         };
-        this.saveError = '';
         this.editing = true;
         this.load();
     }
@@ -185,7 +187,6 @@ export class Appointments {
     }
 
     save(): void {
-        this.saveError = '';
         if (
             !this.form.fechaCita ||
             this.form.fechaCita.length < 16 ||
@@ -198,17 +199,30 @@ export class Appointments {
             ...this.form,
             fechaCita: this.form.fechaCita.length === 16 ? `${this.form.fechaCita}:00` : this.form.fechaCita
         };
-        const request = this.editingId === null
+        const appointmentId = this.editingId;
+        const isEditing = appointmentId !== null;
+        const request = appointmentId === null
             ? this.appointmentService.createAppointment(requestBody)
-            : this.appointmentService.updateAppointment(this.editingId, requestBody);
+            : this.appointmentService.updateAppointment(appointmentId, requestBody);
         request.subscribe({
             next: () => {
+                this.messageService.add({
+                    severity: 'success',
+                    summary: isEditing ? 'Cita actualizada' : 'Cita creada',
+                    detail: isEditing
+                        ? 'Los cambios de la cita se guardaron correctamente.'
+                        : 'La cita se reservó correctamente.'
+                });
                 this.editing = false;
                 this.changeDetector.markForCheck();
                 this.load();
             },
             error: (error: HttpErrorResponse) => {
-                this.saveError = this.errorMessage(error) ?? 'No se pudo guardar la cita. Verifica los datos e inténtalo nuevamente.';
+                this.messageService.add({
+                    severity: 'error',
+                    summary: 'No se pudo guardar la cita',
+                    detail: this.errorMessage(error) ?? 'Verifica los datos e inténtalo nuevamente.'
+                });
                 this.changeDetector.markForCheck();
             }
         });
@@ -228,8 +242,41 @@ export class Appointments {
             this.changeDetector.markForCheck();
         });
     }
-    confirm(item: Cita): void { this.appointmentService.confirmAppointment(item.idCit).subscribe(() => this.load()); }
-    cancel(item: Cita): void { this.appointmentService.cancelAppointment(item.idCit).subscribe(() => this.load()); }
+    confirm(item: Cita): void {
+        this.appointmentService.confirmAppointment(item.idCit).subscribe({
+            next: () => {
+                this.messageService.add({
+                    severity: 'success',
+                    summary: 'Cita confirmada',
+                    detail: 'La cita se confirmó correctamente.'
+                });
+                this.load();
+            },
+            error: () => this.messageService.add({
+                severity: 'error',
+                summary: 'No se pudo confirmar',
+                detail: 'No se pudo confirmar la cita. Inténtalo nuevamente.'
+            })
+        });
+    }
+
+    cancel(item: Cita): void {
+        this.appointmentService.cancelAppointment(item.idCit).subscribe({
+            next: () => {
+                this.messageService.add({
+                    severity: 'success',
+                    summary: 'Cita cancelada',
+                    detail: 'La cita se canceló correctamente.'
+                });
+                this.load();
+            },
+            error: () => this.messageService.add({
+                severity: 'error',
+                summary: 'No se pudo cancelar',
+                detail: 'No se pudo cancelar la cita. Inténtalo nuevamente.'
+            })
+        });
+    }
     patientName(id: number): string {
         const patient = this.patients.find((item) => item.idPa === id);
         return patient ? `${patient.nombres} ${patient.apellidos}` : `Paciente #${id}`;

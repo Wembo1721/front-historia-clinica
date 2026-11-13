@@ -8,6 +8,8 @@ import { of, switchMap } from 'rxjs';
 import { Paciente } from '../../models/paciente.model';
 import { PatientService } from '../../services/patient.service';
 import { PatientDocument, PatientDocumentsService } from '../../services/patient-documents.service';
+import { MessageService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
 
 interface FormField {
     key: string;
@@ -38,7 +40,8 @@ interface ClinicalFormDocument {
 @Component({
     selector: 'app-historia-clinica-form',
     standalone: true,
-    imports: [CommonModule, FormsModule, ButtonModule, SelectModule],
+    imports: [CommonModule, FormsModule, ButtonModule, SelectModule, ToastModule],
+    providers: [MessageService],
     templateUrl: './historia-clinica-form.html',
     styles: [`
         :host { display: block; }
@@ -87,6 +90,7 @@ interface ClinicalFormDocument {
 export class HistoriaClinicaFormPage {
     private readonly patientService = inject(PatientService);
     private readonly patientDocumentsService = inject(PatientDocumentsService);
+    private readonly messageService = inject(MessageService);
 
     patients: Paciente[] = [];
     selectedPatientId: number | null = null;
@@ -94,8 +98,6 @@ export class HistoriaClinicaFormPage {
     loadingDocument = false;
     saving = false;
     loadError = '';
-    saveError = '';
-    saveSuccess = '';
     readonly today = new Date().toISOString().slice(0, 10);
     readonly data: Record<string, string> = {
         elaborationDate: this.today,
@@ -295,8 +297,6 @@ export class HistoriaClinicaFormPage {
     onPatientChange(patientId: number | null): void {
         this.clinicalDocumentId = null;
         this.loadError = '';
-        this.saveError = '';
-        this.saveSuccess = '';
         this.resetForm();
         if (patientId === null) {
             this.loadingDocument = false;
@@ -337,23 +337,33 @@ export class HistoriaClinicaFormPage {
             formData: { ...this.data },
             familyMembers: this.familyMembers.map((member) => ({ ...member }))
         };
-        const request = this.clinicalDocumentId === null
+        const documentId = this.clinicalDocumentId;
+        const isEditing = documentId !== null;
+        const request = documentId === null
             ? this.patientDocumentsService.createClinicalForm({ pacienteId: patientId, psicologoId: null, datos })
-            : this.patientDocumentsService.updateClinicalForm(this.clinicalDocumentId, datos);
+            : this.patientDocumentsService.updateClinicalForm(documentId, datos);
 
         this.saving = true;
-        this.saveError = '';
-        this.saveSuccess = '';
         request.subscribe({
             next: (document: PatientDocument<ClinicalFormDocument>) => {
                 if (this.selectedPatientId !== patientId) return;
                 this.clinicalDocumentId = document.id;
-                this.saveSuccess = 'Historia clínica guardada correctamente.';
+                this.messageService.add({
+                    severity: 'success',
+                    summary: isEditing ? 'Historia clínica actualizada' : 'Historia clínica guardada',
+                    detail: isEditing
+                        ? 'Los cambios se guardaron correctamente.'
+                        : 'La historia clínica se creó correctamente.'
+                });
             },
             error: (error: unknown) => {
                 this.saving = false;
                 if (this.selectedPatientId === patientId) {
-                    this.saveError = this.errorMessage(error, 'No se pudo guardar la historia clínica.');
+                    this.messageService.add({
+                        severity: 'error',
+                        summary: 'No se pudo guardar',
+                        detail: this.errorMessage(error, 'No se pudo guardar la historia clínica.')
+                    });
                 }
             },
             complete: () => this.saving = false

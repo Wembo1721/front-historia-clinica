@@ -267,9 +267,12 @@ export class Tratamiento {
     private persistPlan(patientId: number, sessions: PlanSesion[], closeEditor: boolean): void {
         this.saving.set(true);
         const request = this.planRequest(patientId, sessions);
-        const saveRequest = this.planDocumentId === null
+        const planDocumentId = this.planDocumentId;
+        const isCreatingDocument = planDocumentId === null;
+        const isCreatingSession = closeEditor && this.editingId === null;
+        const saveRequest = planDocumentId === null
             ? this.patientDocumentsService.createTreatmentPlan(request)
-            : this.patientDocumentsService.updateTreatmentPlan(this.planDocumentId, request);
+            : this.patientDocumentsService.updateTreatmentPlan(planDocumentId, request);
 
         saveRequest.subscribe({
             next: (document) => {
@@ -278,8 +281,14 @@ export class Tratamiento {
                 this.planByPatient[patientId] = { ...this.plan };
                 this.messageService.add({
                     severity: 'success',
-                    summary: 'Guardado',
-                    detail: 'Plan y sesiones guardados correctamente.'
+                    summary: closeEditor
+                        ? isCreatingSession ? 'Sesión creada' : 'Sesión actualizada'
+                        : isCreatingDocument ? 'Plan creado' : 'Plan actualizado',
+                    detail: closeEditor
+                        ? isCreatingSession
+                            ? 'La sesión se agregó correctamente al plan.'
+                            : 'Los cambios de la sesión se guardaron correctamente.'
+                        : 'Los datos del plan psicoterapéutico se guardaron correctamente.'
                 });
                 if (closeEditor) this.editing = false;
             },

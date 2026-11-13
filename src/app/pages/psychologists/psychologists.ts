@@ -14,6 +14,7 @@ import { UppercaseDirective } from '@/app/shared/directives/uppercase';
 import { TooltipModule } from 'primeng/tooltip';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { ToastModule } from 'primeng/toast';
 
 @Component({
     selector: 'app-psychologists',
@@ -28,7 +29,8 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
         FloatLabelModule,
         UppercaseDirective,
         TooltipModule,
-        ConfirmDialogModule
+        ConfirmDialogModule,
+        ToastModule
     ],
     providers: [ConfirmationService, MessageService],
     templateUrl: './psychologists.html'
@@ -70,16 +72,34 @@ export class Psychologists {
     }
 
     save(): void {
-        const request = this.editingId === null
+        const editingId = this.editingId;
+        const isEditing = editingId !== null;
+        const request = editingId === null
             ? this.psychologistService.createPsychologist(this.form)
-            : this.psychologistService.updatePsychologist(this.editingId, this.form);
+            : this.psychologistService.updatePsychologist(editingId, this.form);
 
         request.subscribe({
             next: () => {
+                this.messageService.add({
+                    severity: 'success',
+                    summary: isEditing ? 'Psicólogo actualizado' : 'Psicólogo creado',
+                    detail: isEditing
+                        ? 'Los cambios se guardaron correctamente.'
+                        : 'El psicólogo se registró correctamente.'
+                });
                 this.showForm = false;
                 this.editingId = null;
                 this.form = { nombres: '', apellidos: '', especialidad: '', telefono: '', email: '' };
                 this.load();
+            },
+            error: () => {
+                this.messageService.add({
+                    severity: 'error',
+                    summary: 'No se pudo guardar',
+                    detail: isEditing
+                        ? 'No se pudieron guardar los cambios del psicólogo.'
+                        : 'No se pudo registrar el psicólogo.'
+                });
             }
         });
     }
