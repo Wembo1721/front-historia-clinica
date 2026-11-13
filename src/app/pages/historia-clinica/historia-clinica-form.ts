@@ -42,9 +42,9 @@ interface ClinicalFormDocument {
     templateUrl: './historia-clinica-form.html',
     styles: [`
         :host { display: block; }
-        .clinical-sheet { max-width: 1100px; margin: 0 auto; border: 1px solid #c5c2ce; background: #fff; color: #24232a; }
-        .clinical-title { margin: 0; padding: 0.8rem 1rem; border-bottom: 2px solid #302b3c; color: #8171a7; text-align: center; font-size: 1.4rem; font-weight: 800; }
-        .clinical-toolbar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; padding: 1rem; background: #f7f6f9; border-bottom: 1px solid #d5d2db; }
+        .clinical-sheet { width: 100%; max-width: 1100px; margin: 0 auto; overflow: hidden; border: 1px solid #e1deea; border-radius: 1rem; background: #fff; color: #24232a; box-shadow: 0 8px 28px rgb(34 27 49 / 6%); }
+        .clinical-title { margin: 0; padding: 1.1rem 1rem; border-bottom: 1px solid #e1deea; background: #fbfaff; color: #51416f; text-align: left; font-size: clamp(1.25rem, 3vw, 1.7rem); font-weight: 800; }
+        .clinical-toolbar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; padding: 1rem; background: #fff; border-bottom: 1px solid #e1deea; }
         .clinical-metadata, .clinical-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .clinical-cell { min-width: 0; padding: 0.65rem 0.75rem; border-right: 1px solid #d5d2db; border-bottom: 1px solid #d5d2db; }
         .clinical-cell:nth-child(2n) { border-right: 0; }
@@ -52,9 +52,9 @@ interface ClinicalFormDocument {
         .clinical-label { display: block; margin-bottom: 0.3rem; color: #494550; font-size: 0.78rem; font-weight: 700; }
         .clinical-control { width: 100%; min-height: 2.4rem; padding: 0.45rem 0.55rem; border: 1px solid #bcb8c4; border-radius: 3px; background: #fff; color: #24232a; font: inherit; }
         textarea.clinical-control { min-height: 5rem; resize: vertical; }
-        .clinical-section { margin: 0; padding: 0; border: 0; border-bottom: 1px solid #bdb9c5; }
-        .clinical-section legend { width: 100%; padding: 0.65rem 0.75rem; background: #eeecf2; color: #302b3c; font-size: 0.92rem; font-weight: 800; }
-        .subheading { grid-column: 1 / -1; padding: 0.55rem 0.75rem; background: #f8f7fa; border-bottom: 1px solid #d5d2db; font-size: 0.83rem; font-weight: 700; }
+        .clinical-section { margin: 0; padding: 0; border: 0; border-bottom: 1px solid #e1deea; }
+        .clinical-section legend { width: 100%; padding: 0.75rem; background: #f5f3fa; color: #403653; font-size: 0.92rem; font-weight: 800; }
+        .subheading { grid-column: 1 / -1; padding: 0.65rem 0.75rem; background: #fbfaff; border-bottom: 1px solid #e1deea; font-size: 0.83rem; font-weight: 700; }
         .family-row { padding: 0.85rem; border-bottom: 1px solid #d5d2db; }
         .family-fields { display: grid; grid-template-columns: 2fr 0.7fr 1.4fr 1.2fr 1.5fr; gap: 0.65rem; }
         .family-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-height: 2.4rem; font-size: 0.8rem; }
@@ -64,10 +64,18 @@ interface ClinicalFormDocument {
             .clinical-cell, .clinical-cell:nth-child(2n) { border-right: 0; }
             .clinical-cell.full { grid-column: auto; }
             .family-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .clinical-toolbar { align-items: stretch; }
+        }
+        @media (max-width: 420px) {
+            .clinical-sheet { border-radius: 0.75rem; }
+            .clinical-title { padding: 0.9rem 0.75rem; }
+            .clinical-toolbar { padding: 0.75rem; }
+            .family-fields { grid-template-columns: 1fr; }
+            .family-row { padding: 0.65rem; }
         }
         @media print {
             :host { color: #000; }
-            .clinical-sheet { max-width: none; border: 0; }
+            .clinical-sheet { max-width: none; border: 0; border-radius: 0; box-shadow: none; }
             .no-print { display: none !important; }
             .clinical-title, .clinical-section legend { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
             .clinical-control { border: 0; border-bottom: 1px solid #999; border-radius: 0; padding-left: 0; }

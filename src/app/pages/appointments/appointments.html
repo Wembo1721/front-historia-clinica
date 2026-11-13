@@ -1,17 +1,21 @@
-<div class="card">
-    <div class="flex justify-between items-center mb-4">
-        <div>
-            <h2 class="text-xl font-semibold m-0">Citas</h2>
-            <p class="text-surface-500 m-0">Agenda, reprograma y consulta el detalle de cada cita.</p>
+<div class="mx-auto w-full max-w-7xl space-y-4 sm:space-y-6">
+    <section class="card mb-0 p-4 sm:p-6">
+        <div class="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="min-w-0">
+                <span class="text-primary text-xs font-semibold uppercase tracking-[0.16em] sm:text-sm">Agenda clínica</span>
+                <h1 class="mb-2 mt-2 text-2xl font-bold leading-tight sm:text-3xl">Citas</h1>
+                <p class="m-0 text-sm leading-relaxed text-surface-500 sm:text-base">Agenda, reprograma y consulta el detalle de cada cita.</p>
+            </div>
+            <p-button label="Nueva cita" icon="bi bi-plus-circle" (onClick)="startCreate()" class="w-full sm:w-auto" />
         </div>
-        <p-button label="Nueva cita" icon="bi bi-plus-circle" (onClick)="startCreate()" />
-    </div>
+    </section>
+    <section class="card mb-0 min-w-0 p-4 sm:p-6">
     <p-dialog [header]="editingId === null ? 'Nueva cita' : 'Editar cita'" [(visible)]="editing" [modal]="true"
         [style]="{ width: 'min(48rem, 95vw)' }">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
             <p-select [options]="treatmentPatients" optionValue="idPa" placeholder="Selecciona un paciente"
                 [filter]="true" filterBy="nombres,apellidos,cedula" [showClear]="true" [loading]="lookupsLoading"
-                [(ngModel)]="form.pacienteId" appendTo="body">
+                [(ngModel)]="form.pacienteId" appendTo="body" class="w-full">
                 <ng-template #selectedItem let-patient>
                     {{ patient.nombres }} {{ patient.apellidos }} — {{ patient.cedula }}
                 </ng-template>
@@ -23,7 +27,7 @@
 
             <p-select [options]="psychologists" optionValue="id" placeholder="Selecciona un psicólogo" [filter]="true"
                 filterBy="nombres,apellidos,especialidad" [showClear]="true" [loading]="lookupsLoading"
-                [(ngModel)]="form.psicologoId" appendTo="body">
+                [(ngModel)]="form.psicologoId" appendTo="body" class="w-full">
                 <ng-template #selectedItem let-psychologist>
                     {{ psychologist.nombres }} {{ psychologist.apellidos }}
                 </ng-template>
@@ -32,8 +36,40 @@
                     <small class="text-surface-500">{{ psychologist.especialidad }}</small>
                 </ng-template>
             </p-select>
-            <input pInputText type="datetime-local" [(ngModel)]="form.fechaCita" />
-            <input pInputText placeholder="Estado" [(ngModel)]="form.estado" />
+            <input pInputText type="datetime-local" step="60" [(ngModel)]="form.fechaCita"
+                aria-label="Fecha y hora de la cita" class="w-full min-w-0" />
+            @if (form.psicologoId && form.fechaCita) {
+            <div class="md:col-span-2 rounded-xl border border-surface-200 bg-surface-50 p-4">
+                <div class="mb-2 flex items-center gap-2 font-semibold">
+                    <i class="bi bi-calendar-check text-primary"></i>
+                    Reservas para la fecha seleccionada
+                </div>
+                @if (appointmentsLoading) {
+                <p class="m-0 text-sm text-surface-500">Consultando las citas existentes…</p>
+                } @else if (appointmentsLoadError) {
+                <p class="m-0 text-sm text-red-600" role="alert">{{ appointmentsLoadError }}</p>
+                } @else {
+                @if (appointmentsForSelectedDate.length > 0) {
+                <p class="mb-2 text-sm text-surface-500">Horarios ya reservados para este psicólogo:</p>
+                <div class="flex flex-wrap gap-2">
+                    @for (appointment of appointmentsForSelectedDate; track appointment.idCit) {
+                    <span class="rounded-full bg-orange-100 px-3 py-1 text-sm font-medium text-orange-800">
+                        {{ appointmentTime(appointment) }}
+                    </span>
+                    }
+                </div>
+                } @else {
+                <p class="m-0 text-sm text-surface-500">No hay citas reservadas para este psicólogo en esa fecha.</p>
+                }
+                @if (appointmentValidationMessage) {
+                <p class="mb-0 mt-3 text-sm text-red-600" role="alert">{{ appointmentValidationMessage }}</p>
+                } @else {
+                <p class="mb-0 mt-3 text-sm text-emerald-700">No hay otra cita activa en ese horario.</p>
+                }
+                }
+            </div>
+            }
+            <input pInputText placeholder="Estado" [(ngModel)]="form.estado" class="w-full min-w-0" />
             <p-floatlabel variant="on" class="w-full">
                 <input pInputText id="motivo" appUppercase [(ngModel)]="form.motivo" autocomplete="off"
                     class="w-full" />
@@ -50,13 +86,19 @@
                 <label for="observacion">Observación</label>
             </p-floatlabel>
         </div>
-        <div class="flex gap-2 justify-end mt-4">
+        @if (saveError) {
+        <div class="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+            {{ saveError }}
+        </div>
+        }
+        <div class="mt-4 flex flex-col-reverse justify-end gap-2 sm:flex-row">
             <p-button label="Guardar" icon="bi bi-check-lg" (onClick)="save()"
-                [disabled]="lookupsLoading || !form.pacienteId || !form.psicologoId" />
-            <p-button label="Cancelar" severity="secondary" [outlined]="true" (onClick)="editing = false" />
+                [disabled]="lookupsLoading || appointmentsLoading || !!appointmentsLoadError || !form.pacienteId || !form.psicologoId || !form.fechaCita || !!appointmentConflict" class="w-full sm:w-auto" />
+            <p-button label="Cancelar" severity="secondary" [outlined]="true" (onClick)="editing = false" class="w-full sm:w-auto" />
         </div>
     </p-dialog>
-    <p-table [value]="appointments" [loading]="loading" responsiveLayout="scroll">
+    <div class="min-w-0 overflow-hidden rounded-xl border border-surface-200">
+    <p-table [value]="appointments" [loading]="loading" [scrollable]="true" [tableStyle]="{ 'min-width': '62rem' }">
         <ng-template #header>
             <tr>
                 <th>Fecha</th>
@@ -94,22 +136,25 @@
                 </td>
 
                 <td>{{ item.motivo }}</td>
-                <td class="flex gap-1">
+                <td>
+                    <div class="flex min-w-max gap-1">
                     <p-button icon="bi bi-eye" [outlined]="true" pTooltip="Ver detalle" (onClick)="showDetail(item)" />
                     <p-button icon="bi bi-pencil" [outlined]="true" pTooltip="Editar" (onClick)="startEdit(item)" />
                     <p-button icon="bi bi-check-lg" [outlined]="true" pTooltip="Confirmar cita" severity="success"
                         (onClick)="confirm(item)" />
                     <p-button icon="bi bi-x-lg" [outlined]="true" pTooltip="Cancelar Cita" severity="danger"
                         (onClick)="cancel(item)" />
+                    </div>
                 </td>
             </tr>
         </ng-template>
     </p-table>
-</div>
+    </div>
+    </section>
 @if (detail) {
-<div class="card mt-4">
-    <div class="flex justify-between">
-        <h3 class="text-lg font-semibold mt-0">Detalle de cita #{{ detail.id }}</h3><p-button icon="bi bi-x-lg"
+<section class="card mb-0 min-w-0 p-4 sm:p-6">
+    <div class="flex items-start justify-between gap-3">
+        <h2 class="mt-0 break-words text-lg font-semibold sm:text-xl">Detalle de cita #{{ detail.id }}</h2><p-button icon="bi bi-x-lg"
             [text]="true" (onClick)="detail = null" />
     </div>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -121,5 +166,6 @@
         <div class="md:col-span-2"><b>Motivo:</b> {{ detail.motivo }}</div>
         <div class="md:col-span-2"><b>Observación:</b> {{ detail.observacion || '—' }}</div>
     </div>
-</div>
+</section>
 }
+</div>

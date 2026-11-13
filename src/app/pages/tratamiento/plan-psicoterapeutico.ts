@@ -52,9 +52,12 @@ interface PlanCabecera {
     templateUrl: './plan-psicoterapeutico.html',
     styles: [`
         :host { display: block; }
-        .plan-sheet { overflow: hidden; border: 1px solid #cbd2d0; background: #fff; }
-        .plan-title { margin: 0; padding: 0.65rem 1rem; background: #b7acd8; color: #242033; text-align: center; font-size: 0.82rem; font-weight: 800; }
-        .plan-tools { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; padding: 1rem; border-bottom: 1px solid #cbd2d0; }
+        .plan-sheet { width: 100%; max-width: 1280px; margin: 0 auto; overflow: visible; border: 1px solid #e1deea; border-radius: 1rem; background: #fff; box-shadow: 0 8px 28px rgb(34 27 49 / 6%); }
+        .plan-title { margin: 0; padding: 1.1rem 1rem; border-bottom: 1px solid #e1deea; background: #fbfaff; color: #403653; text-align: left; }
+        .plan-title h1 { margin: 0.25rem 0 0.35rem; font-size: clamp(1.25rem, 3vw, 1.7rem); font-weight: 800; line-height: 1.2; }
+        .plan-title p { margin: 0; color: #706b7a; font-size: 0.9rem; }
+        .plan-eyebrow { color: #68578c; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+        .plan-tools { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; padding: 1rem; border-bottom: 1px solid #e1deea; }
         .plan-header { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
         .plan-field { min-width: 0; padding: 0.65rem 0.75rem; border-right: 1px solid #cbd2d0; border-bottom: 1px solid #cbd2d0; }
         .plan-field:nth-child(4n) { border-right: 0; }
@@ -69,15 +72,23 @@ interface PlanCabecera {
         .plan-table td { color: #313a37; font-size: 0.78rem; line-height: 1.45; white-space: pre-line; }
         .plan-table tbody tr:nth-child(even) { background: #f3f6f5; }
         .empty-plan { padding: 2rem 1rem; color: #687571; text-align: center; }
-        .month-title { margin: 0; padding: 0.55rem 0.75rem; border-top: 1px solid #cbd2d0; border-bottom: 1px solid #cbd2d0; font-size: 0.82rem; font-weight: 800; text-transform: capitalize; }
+        .month-title { margin: 0; padding: 0.75rem; border-top: 1px solid #e1deea; border-bottom: 1px solid #e1deea; background: #fbfaff; color: #403653; font-size: 0.95rem; font-weight: 800; text-transform: capitalize; }
         @media (max-width: 760px) {
             .plan-header { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .plan-field:nth-child(4n) { border-right: 1px solid #cbd2d0; }
             .plan-field:nth-child(2n) { border-right: 0; }
+            .plan-tools { align-items: stretch; }
+        }
+        @media (max-width: 420px) {
+            .plan-sheet { border-radius: 0.75rem; }
+            .plan-title, .plan-tools { padding: 0.75rem; }
+            .plan-header { grid-template-columns: 1fr; }
+            .plan-field, .plan-field:nth-child(2n), .plan-field:nth-child(4n) { border-right: 0; }
+            .plan-field.wide { grid-column: auto; }
         }
         @media print {
             .no-print { display: none !important; }
-            .plan-sheet { border: 0; }
+            .plan-sheet { max-width: none; border: 0; border-radius: 0; box-shadow: none; }
             .plan-title, .plan-table th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
             .plan-control { border: 0; padding-left: 0; }
             textarea.plan-control { min-height: 2rem; }

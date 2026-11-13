@@ -1,6 +1,10 @@
 <section class="plan-sheet">
     <p-toast />
-    <h1 class="plan-title">Plan psicoterapéutico</h1>
+    <header class="plan-title">
+        <span class="plan-eyebrow">Atención clínica</span>
+        <h1>Plan psicoterapéutico</h1>
+        <p>Organiza y registra el proceso de atención por sesiones.</p>
+    </header>
 
     <div class="plan-tools">
         <div class="flex flex-col gap-2 w-full md:w-auto no-print">
@@ -8,7 +12,7 @@
             <p-select inputId="plan-patient" [options]="patients" optionValue="idPa"
                 placeholder="Seleccionar paciente" [filter]="true" filterBy="nombres,apellidos,cedula"
                 [showClear]="true" [(ngModel)]="selectedPatientId" (ngModelChange)="onPatientChange($event)"
-                class="w-full md:w-80">
+                appendTo="body" class="w-full md:w-80">
                 <ng-template #selectedItem let-patient>
                     {{ patient.nombres }} {{ patient.apellidos }}
                 </ng-template>
@@ -20,12 +24,12 @@
                 </ng-template>
             </p-select>
         </div>
-        <div class="flex flex-wrap gap-2 no-print">
+        <div class="grid w-full grid-cols-1 gap-2 no-print sm:flex sm:w-auto sm:flex-wrap">
             <p-button label="Agregar sesión" icon="bi bi-plus-circle" (onClick)="startCreate()"
-                [disabled]="!selectedPatientId || loadingPlan() || !!loadError" />
+                [disabled]="!selectedPatientId || loadingPlan() || !!loadError" class="w-full sm:w-auto" />
             <p-button label="Guardar plan" icon="bi bi-check-circle" [outlined]="true" (onClick)="savePlan()"
-                [loading]="saving()" [disabled]="!selectedPatientId || loadingPlan() || saving() || !!loadError" />
-            <p-button label="Imprimir / Guardar PDF" icon="bi bi-printer" [outlined]="true" (onClick)="printPlan()" />
+                [loading]="saving()" [disabled]="!selectedPatientId || loadingPlan() || saving() || !!loadError" class="w-full sm:w-auto" />
+            <p-button label="Imprimir / Guardar PDF" icon="bi bi-printer" [outlined]="true" (onClick)="printPlan()" class="w-full sm:w-auto" />
         </div>
     </div>
 

@@ -2,6 +2,7 @@ import { afterNextRender, ChangeDetectorRef, Component, inject } from '@angular/
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
@@ -19,6 +20,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { TagModule } from 'primeng/tag';
 import { FloatLabelModule } from 'primeng/floatlabel';
 import { UppercaseDirective } from '@/app/shared/directives/uppercase';
+import { AuthService } from '@/app/auth/auth.service';
 
 @Component({
     selector: 'app-appointments',
@@ -42,11 +44,16 @@ export class Appointments {
     private readonly patientService = inject(PatientService);
     private readonly psychologistService = inject(PsychologistService);
     private readonly changeDetector = inject(ChangeDetectorRef);
+    private readonly auth = inject(AuthService);
+    readonly userName = this.auth.userName;
     appointments: Cita[] = [];
     patients: Paciente[] = [];
     treatmentPatients: Paciente[] = [];
     psychologists: Psicologo[] = [];
     detail: CitaDetalle | null = null;
+    appointmentsLoading = false;
+    appointmentsLoadError = '';
+    saveError = '';
     loading = true;
     lookupsLoading = true;
     editing = false;
@@ -62,6 +69,8 @@ export class Appointments {
     }
     load(): void {
         this.loading = true;
+        this.appointmentsLoading = true;
+        this.appointmentsLoadError = '';
         this.appointmentService.listAppointments().subscribe({
             next: (items) => {
                 this.appointments = items;
@@ -69,10 +78,13 @@ export class Appointments {
             },
             error: () => {
                 this.loading = false;
+                this.appointmentsLoading = false;
+                this.appointmentsLoadError = 'No se pudieron cargar las citas existentes para validar el horario.';
                 this.changeDetector.markForCheck();
             },
             complete: () => {
                 this.loading = false;
+                this.appointmentsLoading = false;
                 this.changeDetector.markForCheck();
             }
         });
@@ -117,17 +129,98 @@ export class Appointments {
             }
         });
     }
-    startCreate(): void { this.editingId = null; this.form = this.emptyForm(); this.editing = true; }
-    startEdit(item: Cita): void { this.editingId = item.idCit; this.form = { pacienteId: item.pacienteId, psicologoId: item.psicologoId, fechaCreacion: item.fechaCreacion, fechaCita: item.fechaCita, estado: item.estado, motivo: item.motivo, observacion: item.observacion, creadaPor: item.creadaPor }; this.editing = true; }
+    startCreate(): void {
+        this.editingId = null;
+        this.form = this.emptyForm();
+        this.saveError = '';
+        this.editing = true;
+        this.load();
+    }
+
+    startEdit(item: Cita): void {
+        this.editingId = item.idCit;
+        this.form = {
+            pacienteId: item.pacienteId,
+            psicologoId: item.psicologoId,
+            fechaCreacion: item.fechaCreacion,
+            fechaCita: item.fechaCita.slice(0, 16),
+            estado: item.estado,
+            motivo: item.motivo,
+            observacion: item.observacion,
+            creadaPor: this.userName()
+        };
+        this.saveError = '';
+        this.editing = true;
+        this.load();
+    }
+
+    get appointmentsForSelectedDate(): Cita[] {
+        if (!this.form.psicologoId || !this.form.fechaCita) return [];
+        const selectedDate = this.form.fechaCita.slice(0, 10);
+        return this.appointments
+            .filter((appointment) =>
+                appointment.psicologoId === this.form.psicologoId &&
+                appointment.estado?.toUpperCase() !== 'CANCELADA' &&
+                appointment.fechaCita.startsWith(selectedDate)
+            )
+            .sort((left, right) => left.fechaCita.localeCompare(right.fechaCita));
+    }
+
+    get appointmentConflict(): Cita | undefined {
+        if (!this.form.psicologoId || this.form.fechaCita.length < 16) return undefined;
+        const selectedDateTime = this.form.fechaCita.slice(0, 16);
+        return this.appointments.find((appointment) =>
+            appointment.idCit !== this.editingId &&
+            appointment.psicologoId === this.form.psicologoId &&
+            appointment.estado?.toUpperCase() !== 'CANCELADA' &&
+            appointment.fechaCita.slice(0, 16) === selectedDateTime
+        );
+    }
+
+    get appointmentValidationMessage(): string {
+        if (this.appointmentsLoading || this.appointmentsLoadError || this.form.fechaCita.length < 16) return '';
+        return this.appointmentConflict
+            ? 'Este psicólogo ya tiene una cita reservada para esa fecha y hora.'
+            : '';
+    }
+
     save(): void {
-        const request = this.editingId === null ? this.appointmentService.createAppointment(this.form) : this.appointmentService.updateAppointment(this.editingId, this.form);
+        this.saveError = '';
+        if (
+            !this.form.fechaCita ||
+            this.form.fechaCita.length < 16 ||
+            this.appointmentsLoading ||
+            !!this.appointmentsLoadError ||
+            !!this.appointmentConflict
+        ) return;
+
+        const requestBody = {
+            ...this.form,
+            fechaCita: this.form.fechaCita.length === 16 ? `${this.form.fechaCita}:00` : this.form.fechaCita
+        };
+        const request = this.editingId === null
+            ? this.appointmentService.createAppointment(requestBody)
+            : this.appointmentService.updateAppointment(this.editingId, requestBody);
         request.subscribe({
             next: () => {
                 this.editing = false;
                 this.changeDetector.markForCheck();
                 this.load();
+            },
+            error: (error: HttpErrorResponse) => {
+                this.saveError = this.errorMessage(error) ?? 'No se pudo guardar la cita. Verifica los datos e inténtalo nuevamente.';
+                this.changeDetector.markForCheck();
             }
         });
+    }
+
+    appointmentTime(appointment: Cita): string {
+        return appointment.fechaCita.slice(11, 16);
+    }
+
+    private errorMessage(error: HttpErrorResponse): string | null {
+        const message = error.error?.message;
+        return typeof message === 'string' ? message : null;
     }
     showDetail(item: Cita): void {
         this.appointmentService.getAppointmentDetail(item.idCit).subscribe((detail) => {
@@ -145,5 +238,16 @@ export class Appointments {
         const psychologist = this.psychologists.find((item) => item.id === id);
         return psychologist ? `${psychologist.nombres} ${psychologist.apellidos}` : `Psicólogo #${id}`;
     }
-    private emptyForm(): CitaRequest { return { pacienteId: 0, psicologoId: 0, fechaCreacion: new Date().toISOString(), fechaCita: '', estado: 'PENDIENTE', motivo: '', observacion: '', creadaPor: '' }; }
+    private emptyForm(): CitaRequest { 
+        return { 
+            pacienteId: 0, 
+            psicologoId: 0, 
+            fechaCreacion: new Date().toISOString(), 
+            fechaCita: '', 
+            estado: 'PENDIENTE', 
+            motivo: '', 
+            observacion: '', 
+            creadaPor: this.userName() 
+        }; 
+    }
 }

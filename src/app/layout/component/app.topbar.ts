@@ -63,7 +63,11 @@ import { AppConfigurator } from './app.configurator';
                         <i class="bi bi-envelope"></i>
                         <span>Mensajes</span>
                     </button>
+
                     <p-menu #menu [model]="items" [popup]="true" />
+                    <span class="max-w-32 truncate text-xs font-medium text-surface-700 sm:max-w-52 sm:text-sm mt-3"
+                    aria-label="Usuario conectado" [title]="userName()">
+                    {{ userName() }}</span>
                     <p-button (click)="menu.toggle($event)" icon="bi bi-box-arrow-right" />
                 </div>
             </div>
@@ -102,6 +106,7 @@ export class AppTopbar implements OnInit {
     layoutService = inject(LayoutService);
     private readonly auth = inject(AuthService);
     private readonly confirmationService = inject(ConfirmationService);
+    readonly userName = this.auth.userName;
     isDarkTheme = this.layoutService.isDarkTheme;
 
     confirmarLogout(): void {

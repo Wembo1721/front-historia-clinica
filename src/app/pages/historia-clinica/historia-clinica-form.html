@@ -7,7 +7,7 @@
             <p-select inputId="clinical-patient" [options]="patients" optionValue="idPa"
                 placeholder="Seleccionar paciente" [filter]="true" filterBy="nombres,apellidos,cedula"
                 [showClear]="true" [(ngModel)]="selectedPatientId"
-                (ngModelChange)="onPatientChange($event)" class="w-full md:w-80">
+                (ngModelChange)="onPatientChange($event)" appendTo="body" class="w-full md:w-80">
                 <ng-template #selectedItem let-patient>{{ patient.nombres }} {{ patient.apellidos }}</ng-template>
                 <ng-template #item let-patient>
                     <div class="flex flex-col">
@@ -20,11 +20,11 @@
                 <small class="text-surface-500">Cargando pacientes...</small>
             }
         </div>
-        <div class="flex flex-wrap gap-2">
+        <div class="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap">
             <p-button label="Guardar historia clínica" icon="bi bi-check-circle" (onClick)="saveClinicalForm()"
                 [loading]="saving"
-                [disabled]="!selectedPatientId || loadingDocument || saving || !!loadError" />
-            <p-button label="Imprimir / Guardar PDF" icon="bi bi-printer" [outlined]="true" (onClick)="printForm()" />
+                [disabled]="!selectedPatientId || loadingDocument || saving || !!loadError" class="w-full sm:w-auto" />
+            <p-button label="Imprimir / Guardar PDF" icon="bi bi-printer" [outlined]="true" (onClick)="printForm()" class="w-full sm:w-auto" />
         </div>
     </div>
 

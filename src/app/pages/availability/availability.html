@@ -1,50 +1,208 @@
-<div class="card">
-    <h2 class="text-xl font-semibold mt-0">Disponibilidad de psicólogos</h2>
-    <p class="text-surface-500">Configura los bloques de atención semanal.</p>
-    <div class="flex flex-wrap justify-between gap-4 items-end mb-6">
-        <p-select [options]="psychologists" optionLabel="nombres" placeholder="Psicólogo"
-            [(ngModel)]="selectedPsychologist" (onChange)="load()" />
-        <p-button label="Agregar bloque" icon="bi bi-plus-circle" (onClick)="openCreate()"
-            [disabled]="!selectedPsychologist" />
-    </div>
-    <p-dialog header="Agregar bloque de disponibilidad" [(visible)]="showForm" [modal]="true"
-        [style]="{ width: 'min(36rem, 95vw)' }">
-        <div class="grid grid-cols-1 gap-4">
-            <p-select [options]="days" optionLabel="label" optionValue="value" placeholder="Día"
-                [(ngModel)]="form.diaSemana" />
-            <input type="time" class="p-inputtext" [(ngModel)]="startTime" />
-            <input type="time" class="p-inputtext" [(ngModel)]="endTime" />
-            <div class="flex justify-end gap-2">
-                <p-button label="Cancelar" severity="secondary" [outlined]="true" (onClick)="showForm = false" />
-                <p-button label="Guardar" icon="bi bi-check-lg" (onClick)="create()" />
+<div class="mx-auto w-full max-w-7xl space-y-4 sm:space-y-6">
+    <section class="card relative mb-0 p-4 sm:p-6">
+        <div class="flex min-w-0 flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div class="min-w-0">
+                <span class="text-primary text-xs font-semibold uppercase tracking-[0.16em] sm:text-sm">Agenda clínica</span>
+                <h1 class="mb-2 mt-2 text-2xl font-bold leading-tight sm:text-3xl">Citas reservadas</h1>
+                <p class="m-0 max-w-2xl text-sm leading-relaxed text-surface-500 sm:text-base">
+                    Consulta las fechas y horas ocupadas de cada psicólogo para evitar reservas duplicadas.
+                </p>
+            </div>
+
+            <div class="w-full min-w-0 lg:max-w-md">
+                <label for="availability-psychologist" class="mb-2 block text-sm font-semibold text-surface-700">
+                    Psicólogo
+                </label>
+                <p-select
+                    inputId="availability-psychologist"
+                    [options]="psychologists"
+                    optionLabel="nombres"
+                    optionValue="id"
+                    placeholder="Selecciona un psicólogo"
+                    [filter]="true"
+                    filterBy="nombres,apellidos,especialidad"
+                    [loading]="loadingPsychologists"
+                    [(ngModel)]="selectedPsychologistId"
+                    appendTo="body"
+                    class="w-full"
+                >
+                    <ng-template #selectedItem let-psychologist>
+                        <span class="block truncate">{{ psychologist.nombres }} {{ psychologist.apellidos }}</span>
+                    </ng-template>
+                    <ng-template #item let-psychologist>
+                        <div class="min-w-0 py-1">
+                            <div class="truncate font-medium">{{ psychologist.nombres }} {{ psychologist.apellidos }}</div>
+                            <small class="block truncate text-surface-500">{{ psychologist.especialidad }}</small>
+                        </div>
+                    </ng-template>
+                </p-select>
             </div>
         </div>
-    </p-dialog>
-    <p-table [value]="availability" [loading]="loading">
-        <ng-template #header>
-            <tr>
-                <th>Día</th>
-                <th>Inicio</th>
-                <th>Fin</th>
-                <th>Acciones</th>
-            </tr>
-        </ng-template>
-        <ng-template #body let-item>
-            <tr>
-                <td>{{ dayName(item.diaSemana) }}</td>
-                <td>{{ timeName(item.horaInicio) }}</td>
-                <td>{{ timeName(item.horaFin) }}</td>
-                <td>
-                    <p-button label="Eliminar" icon="bi bi-trash" severity="danger" 
-                    [outlined]="true" (onClick)="remove(item)" />
+    </section>
 
-                </td>
-            </tr>
-        </ng-template>
-        <ng-template #emptymessage>
-            <tr>
-                <td colspan="4">Selecciona un psicólogo para consultar su disponibilidad.</td>
-            </tr>
-        </ng-template>
-    </p-table>
+    @if (psychologistsError) {
+    <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+        <i class="bi bi-exclamation-circle mr-2" aria-hidden="true"></i>{{ psychologistsError }}
+    </div>
+    }
+    @if (appointmentsError) {
+    <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+        <i class="bi bi-exclamation-circle mr-2" aria-hidden="true"></i>{{ appointmentsError }}
+    </div>
+    }
+
+    @if (selectedPsychologistId !== null) {
+    <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3" aria-label="Resumen de citas">
+        <div class="card mb-0 flex min-w-0 items-center gap-3 p-4 sm:gap-4 sm:p-5">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-500/10 text-lg text-orange-600 sm:h-12 sm:w-12">
+                <i class="bi bi-calendar2-event" aria-hidden="true"></i>
+            </div>
+            <div class="min-w-0">
+                <div class="text-2xl font-bold">{{ appointmentCountThisMonth }}</div>
+                <div class="text-sm leading-snug text-surface-500">Citas reservadas este mes</div>
+            </div>
+        </div>
+        <div class="card mb-0 flex min-w-0 items-center gap-3 p-4 sm:gap-4 sm:p-5">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-lg text-blue-600 sm:h-12 sm:w-12">
+                <i class="bi bi-calendar2-check" aria-hidden="true"></i>
+            </div>
+            <div class="min-w-0">
+                <div class="text-2xl font-bold">{{ bookedDaysThisMonth }}</div>
+                <div class="text-sm leading-snug text-surface-500">Días con reservas</div>
+            </div>
+        </div>
+        <div class="card mb-0 flex min-w-0 items-center gap-3 p-4 sm:gap-4 sm:p-5 sm:col-span-2 xl:col-span-1">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-lg text-primary sm:h-12 sm:w-12">
+                <i class="bi bi-clock" aria-hidden="true"></i>
+            </div>
+            <div class="min-w-0">
+                <div class="text-2xl font-bold">{{ selectedDateAppointments.length }}</div>
+                <div class="text-sm leading-snug text-surface-500">Reservas en la fecha elegida</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(18rem,0.65fr)] xl:gap-6">
+        <div class="card mb-0 min-w-0 p-4 sm:p-6">
+            <div class="mb-4 flex min-w-0 items-center justify-between gap-2 sm:mb-5 sm:gap-4">
+                <div class="min-w-0">
+                    <h2 class="m-0 truncate text-lg font-semibold capitalize sm:text-xl">{{ monthName(visibleMonth) }}</h2>
+                    <p class="mb-0 mt-1 text-xs leading-relaxed text-surface-500 sm:text-sm">
+                        Los indicadores muestran los días con citas activas.
+                    </p>
+                </div>
+                <div class="flex shrink-0 items-center gap-1">
+                    <p-button
+                        icon="bi bi-chevron-left"
+                        [rounded]="true"
+                        [text]="true"
+                        ariaLabel="Mes anterior"
+                        (onClick)="changeMonth(-1)"
+                    />
+                    <p-button
+                        icon="bi bi-chevron-right"
+                        [rounded]="true"
+                        [text]="true"
+                        ariaLabel="Mes siguiente"
+                        (onClick)="changeMonth(1)"
+                    />
+                </div>
+            </div>
+
+            @if (loadingAppointments) {
+            <div class="mb-3 text-sm text-surface-500" role="status">
+                <i class="bi bi-arrow-repeat mr-2" aria-hidden="true"></i>Cargando citas reservadas…
+            </div>
+            }
+
+            <div class="grid grid-cols-7 gap-1 sm:gap-2" aria-label="Calendario mensual">
+                @for (weekday of weekDays; track weekday) {
+                <div class="pb-2 text-center text-[11px] font-semibold text-surface-500 sm:text-sm">{{ weekday }}</div>
+                }
+                @for (week of calendarWeeks; track $index) {
+                    @for (day of week; track day.key) {
+                    <button
+                        type="button"
+                        class="relative flex min-h-11 min-w-0 flex-col items-center justify-center rounded-lg border transition-colors hover:border-primary/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-16 sm:rounded-xl"
+                        [class.border-transparent]="!day.selected"
+                        [class.border-primary]="day.selected"
+                        [class.bg-primary]="day.selected"
+                        [class.text-white]="day.selected"
+                        [class.bg-orange-50]="!day.selected && day.appointmentCount > 0"
+                        [class.bg-surface-50]="!day.selected && day.appointmentCount === 0"
+                        [class.text-surface-400]="!day.currentMonth && !day.selected"
+                        [attr.aria-label]="day.key + (day.appointmentCount ? ', ' + day.appointmentCount + ' citas reservadas' : ', sin citas reservadas')"
+                        [attr.aria-pressed]="day.selected"
+                        (click)="selectDate(day)"
+                    >
+                        <span class="text-sm font-medium sm:text-base">{{ day.number }}</span>
+                        @if (day.appointmentCount > 0) {
+                        <span
+                            class="mt-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-semibold leading-none sm:mt-1 sm:h-5 sm:min-w-5 sm:text-[10px]"
+                            [class.bg-orange-100]="!day.selected"
+                            [class.text-orange-700]="!day.selected"
+                            [class.bg-white/20]="day.selected"
+                            [class.text-white]="day.selected"
+                            aria-hidden="true"
+                        >
+                            {{ day.appointmentCount }}
+                        </span>
+                        }
+                    </button>
+                    }
+                }
+            </div>
+            <div class="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-surface-200 pt-4 text-xs leading-relaxed text-surface-500 sm:text-sm">
+                <span class="flex items-center gap-2">
+                    <span class="h-2.5 w-2.5 rounded-full bg-orange-500"></span>
+                    Día con cita reservada
+                </span>
+                <span>Las citas canceladas no ocupan el horario.</span>
+            </div>
+        </div>
+
+        <aside class="card mb-0 min-w-0 p-4 sm:p-6">
+            <div class="mb-4 border-b border-surface-200 pb-4 sm:mb-5">
+                <span class="text-xs font-semibold uppercase tracking-wide text-surface-500 sm:text-sm">Reservas de la fecha</span>
+                <h2 class="mb-0 mt-1 break-words text-lg font-semibold capitalize sm:text-xl">{{ formatDate(selectedDate) }}</h2>
+            </div>
+
+            @if (loadingAppointments) {
+            <div class="py-6 text-center text-sm text-surface-500" role="status">Cargando citas…</div>
+            } @else if (selectedDateAppointments.length > 0) {
+            <div class="space-y-3">
+                @for (appointment of selectedDateAppointments; track appointment.idCit) {
+                <div class="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-orange-200 bg-orange-50 p-3 sm:gap-3 sm:p-4">
+                    <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+                        <i class="bi bi-clock shrink-0 text-lg text-orange-700" aria-hidden="true"></i>
+                        <div class="min-w-0">
+                            <div class="font-semibold text-orange-900">{{ appointmentTime(appointment) }}</div>
+                            <div class="text-xs text-orange-700 sm:text-sm">Horario reservado</div>
+                        </div>
+                    </div>
+                    <span class="shrink-0 rounded-full bg-white px-2.5 py-1 text-[10px] font-medium text-surface-700 sm:text-xs">
+                        {{ appointment.estado }}
+                    </span>
+                </div>
+                }
+            </div>
+            } @else {
+            <div class="rounded-xl bg-surface-50 p-4 text-sm leading-relaxed text-surface-600">
+                <i class="bi bi-check-circle mr-2 text-emerald-600" aria-hidden="true"></i>
+                No hay citas reservadas para este psicólogo en esta fecha.
+            </div>
+            }
+        </aside>
+    </section>
+    } @else if (!loadingPsychologists && psychologists.length === 0) {
+    <section class="card mb-0 px-4 py-10 text-center sm:px-6">
+        <i class="bi bi-person-x mb-3 text-3xl text-surface-400" aria-hidden="true"></i>
+        <h2 class="mb-2 mt-0 text-lg font-semibold">No hay psicólogos disponibles</h2>
+        <p class="m-0 text-sm text-surface-500">Registra un psicólogo para consultar sus citas reservadas.</p>
+    </section>
+    } @else if (loadingPsychologists) {
+    <section class="card mb-0 py-10 text-center text-sm text-surface-500" role="status">
+        <i class="bi bi-arrow-repeat mr-2" aria-hidden="true"></i>Cargando psicólogos…
+    </section>
+    }
 </div>

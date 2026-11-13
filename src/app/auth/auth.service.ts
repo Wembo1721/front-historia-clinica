@@ -14,6 +14,14 @@ interface StoredTokens extends TokenResponse {
     obtained_at: number;
 }
 
+interface UserClaims {
+    name?: string;
+    given_name?: string;
+    family_name?: string;
+    preferred_username?: string;
+    email?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
     private readonly tokensKey = 'psicoinner.auth.tokens';
@@ -21,8 +29,10 @@ export class AuthService {
     private readonly stateKey = 'psicoinner.auth.state';
     private refreshTimer: number | undefined;
     private readonly authenticatedSignal = signal(false);
+    private readonly userNameSignal = signal('Usuario');
 
     readonly isAuthenticated = this.authenticatedSignal.asReadonly();
+    readonly userName = this.userNameSignal.asReadonly();
 
     async initialize(): Promise<void> {
         const callbackResult = await this.processCallback();
@@ -30,6 +40,7 @@ export class AuthService {
             const tokens = this.readTokens();
             if (tokens && !this.isExpired(tokens)) {
                 this.authenticatedSignal.set(true);
+                this.updateUserName(tokens);
                 this.scheduleRefresh(tokens);
             } else if (tokens) {
                 await this.refresh();
@@ -140,10 +151,44 @@ export class AuthService {
     }
 
     private storeTokens(tokens: TokenResponse): void {
-        const stored: StoredTokens = { ...tokens, obtained_at: Date.now() };
+        const existingTokens = this.readTokens();
+        const stored: StoredTokens = {
+            ...tokens,
+            id_token: tokens.id_token ?? existingTokens?.id_token,
+            obtained_at: Date.now()
+        };
         sessionStorage.setItem(this.tokensKey, JSON.stringify(stored));
         this.authenticatedSignal.set(true);
+        this.updateUserName(stored);
         this.scheduleRefresh(stored);
+    }
+
+    private updateUserName(tokens: StoredTokens): void {
+        const claims = this.decodeClaims(tokens.id_token) ?? this.decodeClaims(tokens.access_token);
+        const fullName = [claims?.given_name, claims?.family_name].filter(Boolean).join(' ').trim();
+        this.userNameSignal.set(
+            claims?.name?.trim() ||
+            fullName ||
+            claims?.preferred_username?.trim() ||
+            claims?.email?.trim() ||
+            'Usuario'
+        );
+    }
+
+    private decodeClaims(token: string | undefined): UserClaims | null {
+        const payload = token?.split('.')[1];
+        if (!payload) return null;
+
+        try {
+            const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+            const paddedBase64 = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+            const bytes = Uint8Array.from(atob(paddedBase64), (character) => character.charCodeAt(0));
+            const claims: unknown = JSON.parse(new TextDecoder().decode(bytes));
+            if (typeof claims !== 'object' || claims === null) return null;
+            return claims as UserClaims;
+        } catch {
+            return null;
+        }
     }
 
     private readTokens(): StoredTokens | null {
@@ -172,6 +217,7 @@ export class AuthService {
     private clearSession(): void {
         sessionStorage.removeItem(this.tokensKey);
         this.authenticatedSignal.set(false);
+        this.userNameSignal.set('Usuario');
         if (this.refreshTimer !== undefined) {
             window.clearTimeout(this.refreshTimer);
             this.refreshTimer = undefined;

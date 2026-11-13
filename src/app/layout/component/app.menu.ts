@@ -32,7 +32,7 @@ export class AppMenu {
                     { label: 'Citas', icon: 'bi bi-calendar-event', routerLink: ['/citas'] },
                     { label: 'Historia Clínica', icon: 'bi bi-file-earmark-medical', routerLink: ['/historia-clinica'] },
                     { label: 'Plan Psicoterapéutico', icon: 'bi bi-clipboard2-pulse', routerLink: ['/tratamiento'] },
-                    { label: 'Disponibilidades', icon: 'bi bi-clock', routerLink: ['/disponibilidades'] }
+                    { label: 'Citas reservadas', icon: 'bi bi-calendar2-event', routerLink: ['/disponibilidades'] }
                 ]
             }
         ];
