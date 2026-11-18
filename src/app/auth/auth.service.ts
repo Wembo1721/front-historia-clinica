@@ -20,6 +20,10 @@ interface UserClaims {
     family_name?: string;
     preferred_username?: string;
     email?: string;
+    realm_access?: {
+        roles?: string[];
+    };
+    resource_access?: Record<string, { roles?: string[] }>;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -27,12 +31,16 @@ export class AuthService {
     private readonly tokensKey = 'psicoinner.auth.tokens';
     private readonly verifierKey = 'psicoinner.auth.pkce_verifier';
     private readonly stateKey = 'psicoinner.auth.state';
+    private readonly backendClientId = 'psicologia_client_back_id';
+
     private refreshTimer: number | undefined;
     private readonly authenticatedSignal = signal(false);
     private readonly userNameSignal = signal('Usuario');
+    private readonly rolesSignal = signal<string[]>([]);
 
     readonly isAuthenticated = this.authenticatedSignal.asReadonly();
     readonly userName = this.userNameSignal.asReadonly();
+    readonly roles = this.rolesSignal.asReadonly();
 
     async initialize(): Promise<void> {
         const callbackResult = await this.processCallback();
@@ -40,7 +48,7 @@ export class AuthService {
             const tokens = this.readTokens();
             if (tokens && !this.isExpired(tokens)) {
                 this.authenticatedSignal.set(true);
-                this.updateUserName(tokens);
+                this.updateUserInfo(tokens);
                 this.scheduleRefresh(tokens);
             } else if (tokens) {
                 await this.refresh();
@@ -159,12 +167,15 @@ export class AuthService {
         };
         sessionStorage.setItem(this.tokensKey, JSON.stringify(stored));
         this.authenticatedSignal.set(true);
-        this.updateUserName(stored);
+        this.updateUserInfo(stored);
         this.scheduleRefresh(stored);
     }
 
-    private updateUserName(tokens: StoredTokens): void {
-        const claims = this.decodeClaims(tokens.id_token) ?? this.decodeClaims(tokens.access_token);
+    private updateUserInfo(tokens: StoredTokens): void {
+        const idClaims = this.decodeClaims(tokens.id_token);
+        const accessClaims = this.decodeClaims(tokens.access_token);
+        const claims = idClaims ?? accessClaims;
+
         const fullName = [claims?.given_name, claims?.family_name].filter(Boolean).join(' ').trim();
         this.userNameSignal.set(
             claims?.name?.trim() ||
@@ -173,6 +184,14 @@ export class AuthService {
             claims?.email?.trim() ||
             'Usuario'
         );
+
+        // Extrae roles del cliente backend (y también revisa el cliente front o realm por si acaso)
+        const backendRoles = accessClaims?.resource_access?.[this.backendClientId]?.roles ?? [];
+        const frontRoles = accessClaims?.resource_access?.[keycloakConfig.clientId]?.roles ?? [];
+        const realmRoles = accessClaims?.realm_access?.roles ?? [];
+
+        const allRoles = Array.from(new Set([...backendRoles, ...frontRoles, ...realmRoles]));
+        this.rolesSignal.set(allRoles);
     }
 
     private decodeClaims(token: string | undefined): UserClaims | null {
@@ -218,6 +237,7 @@ export class AuthService {
         sessionStorage.removeItem(this.tokensKey);
         this.authenticatedSignal.set(false);
         this.userNameSignal.set('Usuario');
+        this.rolesSignal.set([]);
         if (this.refreshTimer !== undefined) {
             window.clearTimeout(this.refreshTimer);
             this.refreshTimer = undefined;

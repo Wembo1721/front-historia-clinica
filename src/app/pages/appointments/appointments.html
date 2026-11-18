@@ -3,185 +3,212 @@
     <section class="card">
         <div class="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="min-w-0">
-                <span class="text-primary text-xs font-semibold uppercase tracking-[0.16em] sm:text-sm">Agenda clínica</span>
+                <span class="text-primary text-xs font-semibold uppercase tracking-[0.16em] sm:text-sm">Agenda
+                    clínica</span>
                 <h1 class="mb-2 mt-2 text-2xl font-bold leading-tight sm:text-3xl">Citas</h1>
-                <p class="m-0 text-sm leading-relaxed text-surface-500 sm:text-base">Agenda, reprograma y consulta el detalle de cada cita.</p>
+                <p class="m-0 text-sm leading-relaxed text-surface-500 sm:text-base">Agenda, reprograma y consulta el
+                    detalle de cada cita.</p>
             </div>
             <p-button label="Nueva cita" icon="bi bi-plus-circle" (onClick)="startCreate()" class="w-full sm:w-auto" />
         </div>
     </section>
     <section class="card min-w-0">
-    <p-dialog [header]="editingId === null ? 'Nueva cita' : 'Editar cita'" [(visible)]="editing" [modal]="true"
-        [style]="{ width: 'min(48rem, 95vw)' }">
-        <div class="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
-            <p-select [options]="treatmentPatients" optionValue="idPa" placeholder="Selecciona un paciente"
-                [filter]="true" filterBy="nombres,apellidos,cedula" [showClear]="true" [loading]="lookupsLoading"
-                [(ngModel)]="form.pacienteId" appendTo="body" class="w-full">
-                <ng-template #selectedItem let-patient>
-                    {{ patient.nombres }} {{ patient.apellidos }} — {{ patient.cedula }}
-                </ng-template>
-                <ng-template #item let-patient>
-                    <div>{{ patient.nombres }} {{ patient.apellidos }}</div>
-                    <small class="text-surface-500">Cédula: {{ patient.cedula }}</small>
-                </ng-template>
-            </p-select>
+        <p-dialog [header]="editingId === null ? 'Nueva cita' : 'Reagendar cita'" [(visible)]="editing" [modal]="true"
+            [style]="{ width: 'min(48rem, 95vw)' }">
+            <div class="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
+                <p-select [options]="treatmentPatients" optionValue="idPa" placeholder="Selecciona un paciente"
+                    [filter]="true" filterBy="nombres,apellidos,cedula" [showClear]="editingId === null"
+                    [loading]="lookupsLoading" [disabled]="editingId !== null" [(ngModel)]="form.pacienteId"
+                    appendTo="body" class="w-full">
+                    <ng-template #selectedItem let-patient>
+                        {{ patient.nombres }} {{ patient.apellidos }} — {{ patient.cedula }}
+                    </ng-template>
+                    <ng-template #item let-patient>
+                        <div>{{ patient.nombres }} {{ patient.apellidos }}</div>
+                        <small class="text-surface-500">Cédula: {{ patient.cedula }}</small>
+                    </ng-template>
+                </p-select>
 
-            <p-select [options]="psychologists" optionValue="id" placeholder="Selecciona un psicólogo" [filter]="true"
-                filterBy="nombres,apellidos,especialidad" [showClear]="true" [loading]="lookupsLoading"
-                [(ngModel)]="form.psicologoId" appendTo="body" class="w-full">
-                <ng-template #selectedItem let-psychologist>
-                    {{ psychologist.nombres }} {{ psychologist.apellidos }}
-                </ng-template>
-                <ng-template #item let-psychologist>
-                    <div>{{ psychologist.nombres }} {{ psychologist.apellidos }}</div>
-                    <small class="text-surface-500">{{ psychologist.especialidad }}</small>
-                </ng-template>
-            </p-select>
-            <div class="md:col-span-2 grid min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-2">
-                @if (form.psicologoId && form.fechaCita) {
-                <aside class="order-1 min-w-0 rounded-xl border border-primary/20 bg-primary/5 p-4 md:order-2"
-                    aria-live="polite">
-                    <div class="mb-3 flex items-start gap-2">
-                        <i class="bi bi-calendar-check mt-0.5 text-primary" aria-hidden="true"></i>
-                        <div class="min-w-0">
-                            <h3 class="m-0 text-sm font-semibold text-surface-900">Reservas para esta fecha</h3>
-                            <p class="mb-0 mt-1 text-xs leading-relaxed text-surface-500">
-                                Horarios ocupados por este psicólogo.
-                            </p>
+                <p-select [options]="psychologists" optionValue="id" placeholder="Selecciona un psicólogo"
+                    [filter]="true" filterBy="nombres,apellidos,especialidad" [showClear]="editingId === null"
+                    [loading]="lookupsLoading" [disabled]="editingId !== null" [(ngModel)]="form.psicologoId"
+                    appendTo="body" class="w-full">
+                    <ng-template #selectedItem let-psychologist>
+                        {{ psychologist.nombres }} {{ psychologist.apellidos }}
+                    </ng-template>
+                    <ng-template #item let-psychologist>
+                        <div>{{ psychologist.nombres }} {{ psychologist.apellidos }}</div>
+                        <small class="text-surface-500">{{ psychologist.especialidad }}</small>
+                    </ng-template>
+                </p-select>
+
+                <div class="md:col-span-2 grid min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-2">
+                    @if (form.psicologoId && form.fechaCita) {
+                    <aside class="order-1 min-w-0 rounded-xl border border-primary/20 bg-primary/5 p-4 md:order-2"
+                        aria-live="polite">
+                        <div class="mb-3 flex items-start gap-2">
+                            <i class="bi bi-calendar-check mt-0.5 text-primary" aria-hidden="true"></i>
+                            <div class="min-w-0">
+                                <h3 class="m-0 text-sm font-semibold text-surface-900">Reservas para esta fecha</h3>
+                                <p class="mb-0 mt-1 text-xs leading-relaxed text-surface-500">
+                                    Horarios ocupados por este psicólogo.
+                                </p>
+                            </div>
                         </div>
-                    </div>
-                    @if (appointmentsLoading) {
-                    <p class="m-0 text-sm text-surface-500" role="status">Consultando las citas existentes…</p>
-                    } @else if (appointmentsLoadError) {
-                    <p class="m-0 text-sm text-red-600" role="alert">{{ appointmentsLoadError }}</p>
-                    } @else {
-                    @if (appointmentsForSelectedDate.length > 0) {
-                    <div class="flex flex-wrap gap-2">
-                        @for (appointment of appointmentsForSelectedDate; track appointment.idCit) {
-                        <span class="rounded-full bg-orange-100 px-3 py-1 text-sm font-semibold text-orange-800">
-                            {{ appointmentTime(appointment) }}
-                        </span>
+                        @if (appointmentsLoading) {
+                        <p class="m-0 text-sm text-surface-500" role="status">Consultando las citas existentes…</p>
+                        } @else if (appointmentsLoadError) {
+                        <p class="m-0 text-sm text-red-600" role="alert">{{ appointmentsLoadError }}</p>
+                        } @else {
+                        @if (appointmentsForSelectedDate.length > 0) {
+                        <div class="flex flex-wrap gap-2">
+                            @for (appointment of appointmentsForSelectedDate; track appointment.idCit) {
+                            <span class="rounded-full bg-orange-100 px-3 py-1 text-sm font-semibold text-orange-800">
+                                {{ appointmentTime(appointment) }}
+                            </span>
+                            }
+                        </div>
+                        } @else {
+                        <p class="m-0 text-sm leading-relaxed text-surface-600">
+                            No hay citas reservadas para este psicólogo en esa fecha.
+                        </p>
                         }
+                        @if (appointmentValidationMessage) {
+                        <p class="mb-0 mt-3 flex items-start gap-2 text-sm leading-relaxed text-red-600" role="alert">
+                            <i class="bi bi-exclamation-circle mt-0.5 shrink-0" aria-hidden="true"></i>
+                            <span>{{ appointmentValidationMessage }}</span>
+                        </p>
+                        } @else {
+                        <p class="mb-0 mt-3 flex items-start gap-2 text-sm leading-relaxed text-emerald-700">
+                            <i class="bi bi-check-circle mt-0.5 shrink-0" aria-hidden="true"></i>
+                            <span>No hay otra cita activa en ese horario.</span>
+                        </p>
+                        }
+                        }
+                    </aside>
+                    }
+
+                    <!-- ÚNICO CAMPO HABILITADO AL REAGENDAR -->
+                    <div class="order-2 min-w-0 md:order-1">
+                        <label for="appointment-date" class="mb-2 block text-sm font-medium text-surface-700">
+                            Fecha y hora de la cita
+                        </label>
+                        <input id="appointment-date" pInputText type="datetime-local" step="60"
+                            [(ngModel)]="form.fechaCita" class="w-full min-w-0" />
                     </div>
-                    } @else {
-                    <p class="m-0 text-sm leading-relaxed text-surface-600">
-                        No hay citas reservadas para este psicólogo en esa fecha.
-                    </p>
-                    }
-                    @if (appointmentValidationMessage) {
-                    <p class="mb-0 mt-3 flex items-start gap-2 text-sm leading-relaxed text-red-600" role="alert">
-                        <i class="bi bi-exclamation-circle mt-0.5 shrink-0" aria-hidden="true"></i>
-                        <span>{{ appointmentValidationMessage }}</span>
-                    </p>
-                    } @else {
-                    <p class="mb-0 mt-3 flex items-start gap-2 text-sm leading-relaxed text-emerald-700">
-                        <i class="bi bi-check-circle mt-0.5 shrink-0" aria-hidden="true"></i>
-                        <span>No hay otra cita activa en ese horario.</span>
-                    </p>
-                    }
-                    }
-                </aside>
-                }
-                <div class="order-2 min-w-0 md:order-1">
-                    <label for="appointment-date" class="mb-2 block text-sm font-medium text-surface-700">
-                        Fecha y hora de la cita
-                    </label>
-                    <input id="appointment-date" pInputText type="datetime-local" step="60"
-                        [(ngModel)]="form.fechaCita" class="w-full min-w-0" />
                 </div>
+
+                <input pInputText placeholder="Estado" [(ngModel)]="form.estado" [disabled]="editingId !== null"
+                    class="w-full min-w-0" />
+
+                <p-floatlabel variant="on" class="w-full">
+                    <input pInputText id="motivo" appUppercase [(ngModel)]="form.motivo" [disabled]="editingId !== null"
+                        autocomplete="off" class="w-full" />
+                    <label for="motivo">Motivo</label>
+                </p-floatlabel>
+
+                <p-floatlabel variant="on" class="w-full">
+                    <input pInputText id="creadaPor" appUppercase [(ngModel)]="form.creadaPor"
+                        [disabled]="editingId !== null" autocomplete="off" class="w-full" />
+                    <label for="creadaPor">Creada por</label>
+                </p-floatlabel>
+
+                <p-floatlabel variant="on" class="w-full">
+                    <input pInputText id="observacion" appUppercase [(ngModel)]="form.observacion"
+                        [disabled]="editingId !== null" autocomplete="off" class="w-full" />
+                    <label for="observacion">Observación</label>
+                </p-floatlabel>
             </div>
-            <input pInputText placeholder="Estado" [(ngModel)]="form.estado" class="w-full min-w-0" />
-            <p-floatlabel variant="on" class="w-full">
-                <input pInputText id="motivo" appUppercase [(ngModel)]="form.motivo" autocomplete="off"
-                    class="w-full" />
-                <label for="motivo">Motivo</label>
-            </p-floatlabel>
-            <p-floatlabel variant="on" class="w-full">
-                <input pInputText id="creadaPor" appUppercase [(ngModel)]="form.creadaPor" autocomplete="off"
-                    class="w-full" />
-                <label for="creadaPor">Creada por</label>
-            </p-floatlabel>
-            <p-floatlabel variant="on" class="w-full">
-                <input pInputText id="observacion" appUppercase [(ngModel)]="form.observacion" autocomplete="off"
-                    class="w-full" />
-                <label for="observacion">Observación</label>
-            </p-floatlabel>
+
+            <div class="mt-4 flex flex-col-reverse justify-end gap-2 sm:flex-row">
+                <p-button label="Guardar" icon="bi bi-check-lg" (onClick)="save()"
+                    [disabled]="lookupsLoading || appointmentsLoading || !!appointmentsLoadError || !form.pacienteId || !form.psicologoId || !form.fechaCita || !!appointmentConflict"
+                    class="w-full sm:w-auto" />
+                <p-button label="Cancelar" severity="secondary" [outlined]="true" (onClick)="editing = false"
+                    class="w-full sm:w-auto" />
+            </div>
+        </p-dialog>
+
+        <div class="min-w-0 overflow-hidden rounded-xl border border-surface-200">
+            <p-table [value]="appointments" [loading]="loading" [scrollable]="true"
+                [tableStyle]="{ 'min-width': '62rem' }">
+                <ng-template #header>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Paciente</th>
+                        <th>Psicólogo</th>
+                        <th>Estado</th>
+                        <th>Motivo</th>
+                        <th>Acciones</th>
+                    </tr>
+                </ng-template>
+                <ng-template #body let-item>
+                    <tr>
+                        <td>{{ item.fechaCita | date:'dd/MM/yyyy HH:mm' }}</td>
+                        <td>{{ patientName(item.pacienteId) }}</td>
+                        <td>{{ psychologistName(item.psicologoId) }}</td>
+                        <td style="text-align: center; vertical-align: middle;">
+                            <div class="flex justify-center"> <!-- Contenedor para centrar el Tag en la celda -->
+                                <ng-container [ngSwitch]="item.estado?.toUpperCase()">
+
+                                    <!-- Estado: Cancelada (Rojo / Danger) -->
+                                    <p-tag *ngSwitchCase="'CANCELADA'" severity="danger" value="CANCELADA"
+                                        icon="bi bi-x-circle-fill"
+                                        styleClass="w-36 flex justify-center items-center gap-1" />
+
+                                    <!-- Estado: Confirmada (Verde / Success) -->
+                                    <p-tag *ngSwitchCase="'CONFIRMADA'" severity="success" value="CONFIRMADA"
+                                        icon="bi bi-check-circle-fill"
+                                        styleClass="w-36 flex justify-center items-center gap-1" />
+
+                                    <!-- Estado: Reagendada (Amarillo / Warn) -->
+                                    <p-tag *ngSwitchCase="'REAGENDADA'" severity="info" value="REAGENDADA"
+                                        icon="bi bi-clock-history"
+                                        styleClass="w-36 flex justify-center items-center gap-1" />
+                                    
+                                    <!-- Estado por defecto (en caso de estados como 'PENDIENTE') -->
+                                    <p-tag *ngSwitchDefault severity="warn" [value]="item.estado?.toUpperCase()"
+                                        icon="bi bi-clock-history"
+                                        styleClass="w-36 flex justify-center items-center gap-1" />
+
+                                </ng-container>
+                            </div>
+                        </td>
+
+                        <td>{{ item.motivo }}</td>
+                        <td>
+                            <div class="flex min-w-max gap-1">
+                                <p-button icon="bi bi-eye" [outlined]="true" pTooltip="Ver detalle"
+                                    (onClick)="showDetail(item)" />
+                                <p-button icon="bi bi-pencil" [outlined]="true" pTooltip="Reagendar"
+                                    (onClick)="startEdit(item)" />
+                                <p-button icon="bi bi-check-lg" [outlined]="true" pTooltip="Confirmar cita"
+                                    severity="success" (onClick)="confirm(item)" />
+                                <p-button icon="bi bi-x-lg" [outlined]="true" pTooltip="Cancelar Cita" severity="danger"
+                                    (onClick)="cancel(item)" />
+                            </div>
+                        </td>
+                    </tr>
+                </ng-template>
+            </p-table>
         </div>
-        <div class="mt-4 flex flex-col-reverse justify-end gap-2 sm:flex-row">
-            <p-button label="Guardar" icon="bi bi-check-lg" (onClick)="save()"
-                [disabled]="lookupsLoading || appointmentsLoading || !!appointmentsLoadError || !form.pacienteId || !form.psicologoId || !form.fechaCita || !!appointmentConflict" class="w-full sm:w-auto" />
-            <p-button label="Cancelar" severity="secondary" [outlined]="true" (onClick)="editing = false" class="w-full sm:w-auto" />
-        </div>
-    </p-dialog>
-    <div class="min-w-0 overflow-hidden rounded-xl border border-surface-200">
-    <p-table [value]="appointments" [loading]="loading" [scrollable]="true" [tableStyle]="{ 'min-width': '62rem' }">
-        <ng-template #header>
-            <tr>
-                <th>Fecha</th>
-                <th>Paciente</th>
-                <th>Psicólogo</th>
-                <th>Estado</th>
-                <th>Motivo</th>
-                <th>Acciones</th>
-            </tr>
-        </ng-template>
-        <ng-template #body let-item>
-            <tr>
-                <td>{{ item.fechaCita | date:'dd/MM/yyyy HH:mm' }}</td>
-                <td>{{ patientName(item.pacienteId) }}</td>
-                <td>{{ psychologistName(item.psicologoId) }}</td>
-                <td style="text-align: center; vertical-align: middle;">
-                    <div class="flex justify-center"> <!-- Contenedor para centrar el Tag en la celda -->
-                        <ng-container [ngSwitch]="item.estado?.toUpperCase()">
-
-                            <!-- Estado: Cancelada (Rojo / Danger) -->
-                            <p-tag *ngSwitchCase="'CANCELADA'" severity="danger" value="CANCELADA"
-                                icon="bi bi-x-circle-fill" styleClass="w-36 flex justify-center items-center gap-1" />
-
-                            <!-- Estado: Confirmada (Verde / Success) -->
-                            <p-tag *ngSwitchCase="'CONFIRMADA'" severity="success" value="CONFIRMADA"
-                                icon="bi bi-check-circle-fill"
-                                styleClass="w-36 flex justify-center items-center gap-1" />
-
-                            <!-- Estado por defecto (en caso de estados como 'PENDIENTE') -->
-                            <p-tag *ngSwitchDefault severity="warn" [value]="item.estado?.toUpperCase()"
-                                icon="bi bi-clock-history" styleClass="w-36 flex justify-center items-center gap-1" />
-
-                        </ng-container>
-                    </div>
-                </td>
-
-                <td>{{ item.motivo }}</td>
-                <td>
-                    <div class="flex min-w-max gap-1">
-                    <p-button icon="bi bi-eye" [outlined]="true" pTooltip="Ver detalle" (onClick)="showDetail(item)" />
-                    <p-button icon="bi bi-pencil" [outlined]="true" pTooltip="Editar" (onClick)="startEdit(item)" />
-                    <p-button icon="bi bi-check-lg" [outlined]="true" pTooltip="Confirmar cita" severity="success"
-                        (onClick)="confirm(item)" />
-                    <p-button icon="bi bi-x-lg" [outlined]="true" pTooltip="Cancelar Cita" severity="danger"
-                        (onClick)="cancel(item)" />
-                    </div>
-                </td>
-            </tr>
-        </ng-template>
-    </p-table>
-    </div>
     </section>
-@if (detail) {
-<section class="card min-w-0">
-    <div class="flex items-start justify-between gap-3">
-        <h2 class="mt-0 break-words text-lg font-semibold sm:text-xl">Detalle de cita #{{ detail.id }}</h2><p-button icon="bi bi-x-lg"
-            [text]="true" (onClick)="detail = null" />
-    </div>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div><b>Paciente:</b> {{ detail.paciente.nombres }} {{ detail.paciente.apellidos }} ({{ detail.paciente.cedula
-            }})</div>
-        <div><b>Psicólogo:</b> {{ detail.psicologo.nombres }} {{ detail.psicologo.apellidos }}</div>
-        <div><b>Fecha:</b> {{ detail.fecha | date:'dd/MM/yyyy HH:mm' }}</div>
-        <div><b>Estado:</b> {{ detail.estado }}</div>
-        <div class="md:col-span-2"><b>Motivo:</b> {{ detail.motivo }}</div>
-        <div class="md:col-span-2"><b>Observación:</b> {{ detail.observacion || '—' }}</div>
-    </div>
-</section>
-}
+    @if (detail) {
+    <section class="card min-w-0">
+        <div class="flex items-start justify-between gap-3">
+            <h2 class="mt-0 break-words text-lg font-semibold sm:text-xl">Detalle de cita #{{ detail.id }}</h2><p-button
+                icon="bi bi-x-lg" [text]="true" (onClick)="detail = null" />
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div><b>Paciente:</b> {{ detail.paciente.nombres }} {{ detail.paciente.apellidos }} ({{
+                detail.paciente.cedula
+                }})</div>
+            <div><b>Psicólogo:</b> {{ detail.psicologo.nombres }} {{ detail.psicologo.apellidos }}</div>
+            <div><b>Fecha:</b> {{ detail.fecha | date:'dd/MM/yyyy HH:mm' }}</div>
+            <div><b>Estado:</b> {{ detail.estado }}</div>
+            <div class="md:col-span-2"><b>Motivo:</b> {{ detail.motivo }}</div>
+            <div class="md:col-span-2"><b>Observación:</b> {{ detail.observacion || '—' }}</div>
+        </div>
+    </section>
+    }
 </div>
