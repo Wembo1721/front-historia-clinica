@@ -3,11 +3,13 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
+import { AccordionModule } from 'primeng/accordion';
 import { HttpErrorResponse } from '@angular/common/http';
-import { of, switchMap } from 'rxjs';
 import { Paciente } from '../../models/paciente.model';
+import { ClinicalFormDocument, FamilyMember } from '../../models/clinical-form-document.model';
 import { PatientService } from '../../services/patient.service';
-import { PatientDocument, PatientDocumentsService } from '../../services/patient-documents.service';
+import { ClinicalFormPersistenceService } from '../../services/clinical-form-persistence.service';
+import { PatientDocument } from '../../services/patient-documents.service';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 
@@ -24,23 +26,10 @@ interface FormBlock {
     fields: FormField[];
 }
 
-interface FamilyMember {
-    nombre: string;
-    edad: string;
-    parentesco: string;
-    convive: string;
-    relacion: string;
-}
-
-interface ClinicalFormDocument {
-    formData: Record<string, string>;
-    familyMembers: FamilyMember[];
-}
-
 @Component({
     selector: 'app-historia-clinica-form',
     standalone: true,
-    imports: [CommonModule, FormsModule, ButtonModule, SelectModule, ToastModule],
+    imports: [CommonModule, FormsModule, ButtonModule, SelectModule, AccordionModule, ToastModule],
     providers: [MessageService],
     templateUrl: './historia-clinica-form.html',
     styles: [`
@@ -89,7 +78,7 @@ interface ClinicalFormDocument {
 })
 export class HistoriaClinicaFormPage {
     private readonly patientService = inject(PatientService);
-    private readonly patientDocumentsService = inject(PatientDocumentsService);
+    private readonly clinicalFormPersistenceService = inject(ClinicalFormPersistenceService);
     private readonly messageService = inject(MessageService);
 
     patients: Paciente[] = [];
@@ -98,6 +87,7 @@ export class HistoriaClinicaFormPage {
     loadingDocument = false;
     saving = false;
     loadError = '';
+    selectedAnamnesisStage = 'Etapa prenatal';
     readonly today = new Date().toISOString().slice(0, 10);
     readonly data: Record<string, string> = {
         elaborationDate: this.today,
@@ -141,7 +131,8 @@ export class HistoriaClinicaFormPage {
         { key: 'fatherAddress', label: 'Dirección' }, { key: 'fatherSchooling', label: 'Escolaridad' },
         { key: 'fatherOccupation', label: 'Ocupación' }, { key: 'fatherChildren', label: 'Número de hijos', type: 'number' },
         { key: 'fatherDiseases', label: 'Enfermedades importantes', wide: true },
-        { key: 'fatherWorkplace', label: 'Lugar de trabajo' }, { key: 'fatherMaritalStatus', label: 'Estado civil' }
+        { key: 'fatherWorkplace', label: 'Lugar de trabajo' }, { key: 'fatherMaritalStatus', label: 'Estado civil' },
+        { key: 'fatherPhone', label: 'Teléfono' }, { key: 'fatherRelationship', label: 'Parentesco con el paciente' }
     ];
 
     readonly blocks: FormBlock[] = [
@@ -167,6 +158,7 @@ export class HistoriaClinicaFormPage {
             { key: 'postnatalSkinContact', label: 'Contacto piel a piel' }, { key: 'postnatalDiseases', label: 'Enfermedades al nacer' }
         ] },
         { title: 'Infancia (0-2 años)', fields: [
+            { key: 'infancyFeeding', label: 'Alimentación' },
             { key: 'infancyCrawling', label: 'Gateo' }, { key: 'infancyCrawlingComplications', label: 'Complicaciones del gateo' },
             { key: 'infancyWalking', label: 'Inicio de la marcha' }, { key: 'infancyWalkingComplications', label: 'Complicaciones de la marcha' },
             { key: 'infancySitting', label: 'Sedestación' }, { key: 'infancySittingComplications', label: 'Complicaciones de sedestación' },
@@ -282,6 +274,31 @@ export class HistoriaClinicaFormPage {
         ] }
     ];
 
+    get anamnesisStages(): FormBlock[] {
+        const firstStageIndex = this.blocks.findIndex((block) => block.title === 'Etapa prenatal');
+        const examinationIndex = this.blocks.findIndex((block) => block.title === '5) Examen de funciones: memoria y orientación');
+        return this.blocks.slice(firstStageIndex, examinationIndex);
+    }
+
+    get selectedAnamnesisBlock(): FormBlock | undefined {
+        return this.anamnesisStages.find((stage) => stage.title === this.selectedAnamnesisStage);
+    }
+
+    get consultationBlock(): FormBlock | undefined {
+        return this.blocks.find((block) => block.title === '3) Motivo de consulta');
+    }
+
+    get examinationBlocks(): FormBlock[] {
+        const firstExaminationIndex = this.blocks.findIndex((block) => block.title === '5) Examen de funciones: memoria y orientación');
+        const disordersIndex = this.blocks.findIndex((block) => block.title === '6) Trastornos mentales o enfermedades importantes');
+        return this.blocks.slice(firstExaminationIndex, disordersIndex);
+    }
+
+    get followUpBlocks(): FormBlock[] {
+        const disordersIndex = this.blocks.findIndex((block) => block.title === '6) Trastornos mentales o enfermedades importantes');
+        return this.blocks.slice(disordersIndex);
+    }
+
     constructor() {
         afterNextRender(() => {
             this.patientService.listPatients().subscribe({
@@ -307,15 +324,13 @@ export class HistoriaClinicaFormPage {
         if (!patient) return;
 
         this.populatePatientData(patient);
+        this.populateResponsibleData(patient);
         this.loadingDocument = true;
-        this.patientDocumentsService.listClinicalFormSummaries(patientId).pipe(
-            switchMap((documents) => documents.length
-                ? this.patientDocumentsService.getClinicalForm<ClinicalFormDocument>(documents[0].id)
-                : of(null))
-        ).subscribe({
+        this.clinicalFormPersistenceService.getLatestClinicalForm(patientId).subscribe({
             next: (document) => {
-                if (this.selectedPatientId !== patientId || !document) return;
-                this.loadClinicalDocument(document);
+                if (this.selectedPatientId !== patientId) return;
+                if (document) this.loadClinicalDocument(document);
+                this.populateResponsibleData(patient);
             },
             error: (error: unknown) => {
                 if (this.selectedPatientId === patientId) {
@@ -339,13 +354,10 @@ export class HistoriaClinicaFormPage {
         };
         const documentId = this.clinicalDocumentId;
         const isEditing = documentId !== null;
-        const request = documentId === null
-            ? this.patientDocumentsService.createClinicalForm({ pacienteId: patientId, psicologoId: null, datos })
-            : this.patientDocumentsService.updateClinicalForm(documentId, datos);
 
         this.saving = true;
-        request.subscribe({
-            next: (document: PatientDocument<ClinicalFormDocument>) => {
+        this.clinicalFormPersistenceService.saveClinicalForm(patientId, documentId, datos).subscribe({
+            next: (document) => {
                 if (this.selectedPatientId !== patientId) return;
                 this.clinicalDocumentId = document.id;
                 this.messageService.add({
@@ -407,6 +419,19 @@ export class HistoriaClinicaFormPage {
         this.data['phone'] = patient.telefono || '';
         this.data['birthDatePlace'] = patient.fechaNacimiento || '';
         this.data['age'] = this.calculateAge(patient.fechaNacimiento);
+    }
+
+    private populateResponsibleData(patient: Paciente): void {
+        const relationship = patient.parentescoResponsable?.trim() || '';
+        const normalizedRelationship = relationship.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        if (!/\b(padre|papa|progenitor)\b/.test(normalizedRelationship) || !patient.responsable) return;
+
+        const responsible = patient.responsable;
+        this.data['fatherName'] = `${responsible.nombres} ${responsible.apellidos}`.trim();
+        this.data['fatherAge'] = this.calculateAge(responsible.fechaNacimiento);
+        this.data['fatherAddress'] = responsible.direccion || '';
+        this.data['fatherPhone'] = responsible.telefono || '';
+        this.data['fatherRelationship'] = relationship;
     }
 
     private resetForm(): void {
