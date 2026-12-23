@@ -10,6 +10,8 @@ import { Appointments } from './app/pages/appointments/appointments';
 import { HistoriaClinicaFormPage } from './app/pages/historia-clinica/historia-clinica-form';
 import { Tratamiento } from './app/pages/tratamiento/plan-psicoterapeutico';
 import { Availability } from './app/pages/availability/availability';
+import { HistoriaClinicaReportePage } from './app/pages/reportes/historia-clinica-reporte';
+import { PlanPsicoterapeuticoReportePage } from './app/pages/reportes/plan-psicoterapeutico-reporte';
 import { roleGuard } from './app/auth/role.guard';
 
 export const appRoutes: Routes = [
@@ -47,11 +49,24 @@ export const appRoutes: Routes = [
                 path: 'historia-clinica',
                 component: HistoriaClinicaFormPage,
                 canActivate: [roleGuard],
+                canDeactivate: [(component: HistoriaClinicaFormPage) => component.canDeactivate()],
                 data: { roles: [ROLES.ADMIN, ROLES.PSICOLOGO] }
             },
             {
                 path: 'tratamiento',
                 component: Tratamiento,
+                canActivate: [roleGuard],
+                data: { roles: [ROLES.ADMIN, ROLES.PSICOLOGO] }
+            },
+            {
+                path: 'reportes/historia-clinica',
+                component: HistoriaClinicaReportePage,
+                canActivate: [roleGuard],
+                data: { roles: [ROLES.ADMIN, ROLES.PSICOLOGO] }
+            },
+            {
+                path: 'reportes/plan-psicoterapeutico',
+                component: PlanPsicoterapeuticoReportePage,
                 canActivate: [roleGuard],
                 data: { roles: [ROLES.ADMIN, ROLES.PSICOLOGO] }
             },

@@ -1,0 +1,73 @@
+<main class="report-page">
+    <header class="report-header">
+        <div class="report-heading">
+            <span class="report-eyebrow">Módulo de reportes</span>
+            <h1 class="report-title">Reporte de Plan Psicoterapéutico</h1>
+            <p class="report-description">Consulta e imprime el plan y las sesiones programadas de un paciente.</p>
+        </div>
+        <div class="report-toolbar">
+            <div class="flex flex-col gap-2 w-full md:w-auto">
+                <label for="plan-report-patient" class="text-sm font-semibold">Paciente</label>
+                <p-select
+                    inputId="plan-report-patient"
+                    [options]="patients"
+                    optionValue="idPa"
+                    placeholder="Seleccionar paciente"
+                    [filter]="true"
+                    filterBy="nombres,apellidos,cedula"
+                    [showClear]="true"
+                    [(ngModel)]="selectedPatientId"
+                    (ngModelChange)="onPatientChange($event)"
+                    appendTo="body"
+                    class="w-full md:w-80"
+                    [disabled]="loadingPatients || loadingReport"
+                >
+                    <ng-template #selectedItem let-patient>{{ patient.nombres }} {{ patient.apellidos }}</ng-template>
+                    <ng-template #item let-patient>
+                        <div class="flex flex-col">
+                            <span class="font-medium">{{ patient.nombres }} {{ patient.apellidos }}</span>
+                            <small class="text-surface-500 text-xs">Cédula: {{ patient.cedula }}</small>
+                        </div>
+                    </ng-template>
+                </p-select>
+                @if (loadingPatients) {
+                <small role="status">Cargando pacientes...</small>
+                } @else if (patients.length === 0 && !errorMessage) {
+                <small>No hay pacientes registrados para seleccionar.</small>
+                }
+            </div>
+            <div class="report-actions">
+                <p-button label="Imprimir / Guardar PDF" icon="bi bi-printer" (onClick)="printReport()" [disabled]="!report || loadingReport" />
+            </div>
+        </div>
+    </header>
+
+    @if (loadingReport) {
+    <section class="report-message" role="status">
+        <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+        Cargando plan psicoterapéutico...
+    </section>
+    } @if (errorMessage) {
+    <section class="report-message report-error" role="alert">{{ errorMessage }}</section>
+    } @if (!report && !loadingReport && !errorMessage) {
+    <section class="report-message">
+        <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+        Selecciona un paciente para preparar el reporte de su plan psicoterapéutico.
+    </section>
+    } @if (report && !loadingReport) {
+    <section class="report-ready" role="status">
+        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+        Reporte de plan psicoterapéutico de
+        <strong>{{ report.paciente.nombres }} {{ report.paciente.apellidos }}</strong> listo. @if (report.plan) { Incluye {{ report.plan.sesiones.length }} sesión(es). } @else { No existe un plan guardado para este paciente; el reporte indicará este
+        estado. }
+    </section>
+    @if (reportUrl) {
+    <section class="report-viewer" aria-label="Vista previa del reporte de plan psicoterapéutico">
+        <div class="report-viewer-header">
+            <span class="report-eyebrow">Vista previa</span>
+            <h2>Reporte de Plan Psicoterapéutico</h2>
+        </div>
+        <iframe class="report-frame" [src]="reportUrl" title="Vista previa del reporte de Plan Psicoterapéutico"></iframe>
+    </section>
+    } }
+</main>

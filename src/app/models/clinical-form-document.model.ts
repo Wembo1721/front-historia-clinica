@@ -9,4 +9,5 @@ export interface FamilyMember {
 export interface ClinicalFormDocument {
     formData: Record<string, string>;
     familyMembers: FamilyMember[];
+    psicoanamnesis?: Record<string, Record<string, string>>;
 }

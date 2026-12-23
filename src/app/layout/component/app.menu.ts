@@ -21,7 +21,7 @@ interface RoleMenuItem extends MenuItem {
                 <li class="menu-separator"></li>
             }
         }
-    </ul>`,
+    </ul>`
 })
 export class AppMenu {
     private readonly roleService = inject(RoleService);
@@ -67,6 +67,18 @@ export class AppMenu {
                     roles: [ROLES.ADMIN, ROLES.PSICOLOGO]
                 },
                 {
+                    label: 'Reporte de historia clínica',
+                    icon: 'bi bi-file-earmark-text',
+                    routerLink: ['/reportes/historia-clinica'],
+                    roles: [ROLES.ADMIN, ROLES.PSICOLOGO]
+                },
+                {
+                    label: 'Reporte de Plan Psicoterapéutico',
+                    icon: 'bi bi-clipboard2-pulse',
+                    routerLink: ['/reportes/plan-psicoterapeutico'],
+                    roles: [ROLES.ADMIN, ROLES.PSICOLOGO]
+                },
+                {
                     label: 'Citas reservadas',
                     icon: 'bi bi-calendar2-event',
                     routerLink: ['/disponibilidades'],
@@ -79,10 +91,10 @@ export class AppMenu {
     // Se recalcula automáticamente cuando cambia el signal de roles en AuthService
     readonly model = computed<RoleMenuItem[]>(() => {
         return this.rawMenu
-            .map(section => ({
+            .map((section) => ({
                 ...section,
-                items: section.items?.filter(item => this.roleService.hasAnyRole(item.roles))
+                items: section.items?.filter((item) => this.roleService.hasAnyRole(item.roles))
             }))
-            .filter(section => (section.items?.length ?? 0) > 0);
+            .filter((section) => (section.items?.length ?? 0) > 0);
     });
 }

@@ -249,10 +249,6 @@ export class Tratamiento {
         });
     }
 
-    printPlan(): void {
-        window.print();
-    }
-
     private currentMonth(): string {
         const now = new Date();
         return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;

@@ -29,7 +29,6 @@
                 [disabled]="!selectedPatientId || loadingPlan() || !!loadError" class="w-full sm:w-auto" />
             <p-button label="Guardar plan" icon="bi bi-check-circle" [outlined]="true" (onClick)="savePlan()"
                 [loading]="saving()" [disabled]="!selectedPatientId || loadingPlan() || saving() || !!loadError" class="w-full sm:w-auto" />
-            <p-button label="Imprimir / Guardar PDF" icon="bi bi-printer" [outlined]="true" (onClick)="printPlan()" class="w-full sm:w-auto" />
         </div>
     </div>
 
