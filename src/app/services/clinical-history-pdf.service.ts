@@ -19,11 +19,16 @@ export interface ClinicalHistoryPdfSection {
 
 @Injectable({ providedIn: 'root' })
 export class ClinicalHistoryPdfService {
-    generateHtml(title: string, patientName: string, patientId: string, clinicalRecordNumber: string, establishment: string, sections: ClinicalHistoryPdfSection[], generalSectionTitle = 'Datos Generales y Filiación'): Blob {
+    generateHtml(title: string, patientName: string, patientId: string, clinicalRecordNumber: string, sections: ClinicalHistoryPdfSection[], generalSectionTitle = 'Datos Generales y Filiación'): Blob {
         const generatedAt = new Intl.DateTimeFormat('es-EC', {
             dateStyle: 'medium',
             timeStyle: 'short'
         }).format(new Date());
+        const logoUrl = new URL('branding/logo-main.png', document.baseURI).href;
+        const institutionName = 'CONSULTORIO DE PSICOLOGÍA Y PSICOTERAPIA';
+        const address = 'Cayambe, Calles Terán y Junín. Edificio Abalco, tercer piso, consultorio 10, frente al gimnasio Iron Bull';
+        const phoneNumbers = '0983231159 – 0968370808';
+        const email = 'psicologanadiasalazar@gmail.com';
         const html = `<!doctype html>
 <html lang="es">
 <head>
@@ -43,20 +48,26 @@ export class ClinicalHistoryPdfService {
         }
         * { box-sizing: border-box; }
         body { margin: 0; padding: 28px 16px; }
-        .report { width: min(100%, 900px); margin: 0 auto; padding: 40px 48px; background: #fff; }
-        .report-header { padding-bottom: 22px; border-bottom: 2px solid #0f172a; }
-        .brand { display: flex; align-items: center; gap: 12px; color: #334155; }
-        .brand-mark {
-            display: grid; width: 38px; height: 38px; place-items: center; border-radius: 8px;
-            background: #0f172a; color: #fff; font-size: 15px; font-weight: 800;
+        .report { position: relative; isolation: isolate; width: min(100%, 900px); margin: 0 auto; padding: 28px 48px 32px; background: #fff; }
+        .report-watermark {
+            position: fixed; z-index: 0; top: 50%; left: 50%; width: 110mm; height: 110mm;
+            object-fit: contain; opacity: .045; mix-blend-mode: multiply; pointer-events: none;
+            transform: translate(-50%, -50%);
         }
-        .brand-name { font-size: 13px; font-weight: 700; letter-spacing: .04em; }
-        .report-title { margin: 22px 0 16px; color: #0f172a; font-size: 22px; letter-spacing: .035em; }
+        .institutional-header {
+            display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: 16px;
+            padding-bottom: 12px; border-bottom: 1px solid #d8d2df;
+        }
+        .institutional-logo { display: block; width: 58px; height: 58px; object-fit: contain; }
+        .institutional-name {
+            margin: 0; color: #532e78; font-family: Georgia, 'Times New Roman', serif;
+            font-size: 14px; font-weight: 700; letter-spacing: .025em; text-align: center;
+        }
+        .report-title { margin: 20px 0 16px; color: #532e78; font-size: 22px; letter-spacing: .035em; }
         .field-label {
             display: block; margin-bottom: 4px; color: #64748b; font-size: 9px;
             font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
         }
-        .running-header { display: none; }
         .report-section { margin-top: 24px; }
         .section-title {
             margin: 0 0 12px; padding: 0 0 8px; border-bottom: 1px solid #cbd5e1;
@@ -79,43 +90,36 @@ export class ClinicalHistoryPdfService {
         .field-value { color: #1e293b; font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
         .empty-state { color: #64748b; font-size: 11px; font-style: italic; }
         .evolution-group { margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0; }
-        .report-footer { display: none; }
+        .report-footer {
+            margin-top: 32px; padding: 10px 8px 0; border-top: 2px solid #7b3fa1;
+            color: #5b5562; font-size: 9px; line-height: 1.55; text-align: center;
+        }
+        .report-footer p { margin: 2px 0; }
+        .report-footer strong { color: #45404b; }
         @page {
             size: A4;
-            margin: 21mm 14mm 20mm;
-            @top-center { content: element(report-running-header); }
-            @bottom-left {
-                content: "CONFIDENCIAL · Información protegida · Generado: ${this.escapeCssString(generatedAt)}";
-                color: #64748b; font: 7pt Arial, Helvetica, sans-serif;
+            margin: 25mm 14mm 25mm;
+            @top-right {
+                content: counter(page) "/" counter(pages);
+                color: #77727c; border-bottom: 1px solid #d8d2df;
+                font: 8pt Arial, Helvetica, sans-serif; text-align: right;
             }
-            @bottom-right {
-                content: "Página " counter(page) " de " counter(pages);
-                color: #334155; font: 8pt Arial, Helvetica, sans-serif;
+            @bottom-center {
+                content: "Dirección: ${this.escapeCssString(address)}\\A Teléfonos: ${this.escapeCssString(phoneNumbers)}\\A E-mail: ${this.escapeCssString(email)}\\A Documento confidencial · Generado: ${this.escapeCssString(generatedAt)}";
+                color: #5b5562; border-top: 1px solid #7b3fa1; padding-top: 3px;
+                font: 7pt Arial, Helvetica, sans-serif; line-height: 1.35; text-align: center;
+                white-space: pre-line;
             }
-        }
-        @page:first {
-            margin-top: 14mm;
-            @top-center { content: none; }
         }
         @media screen {
-            .running-header { display: none; }
-            .report-footer { display: block; margin-top: 28px; color: #64748b; font-size: 10px; }
+            .report-footer { display: block; }
         }
         @media print {
             :root { background: #fff; }
             body { padding: 0; }
-            .report { width: auto; margin: 0; padding: 0; }
-            .report-header { break-after: avoid-page; }
-            .running-header {
-                position: running(report-running-header);
-                display: block;
-                width: 100%;
-                padding-bottom: 5px;
-                border-bottom: 1px solid #cbd5e1;
-                color: #475569;
-                font-size: 8pt;
-                text-align: left;
-            }
+            .report { width: auto; margin: 0; padding: 0; background: transparent; }
+            .report > :not(.report-watermark) { position: relative; z-index: 1; }
+            .report-header { padding-bottom: 18px; border-bottom: 2px solid #532e78; break-after: avoid-page; }
             .field { background: #fff; }
             .report-section { break-inside: auto; }
             .section-group { break-inside: auto; }
@@ -124,6 +128,9 @@ export class ClinicalHistoryPdfService {
         @media (max-width: 640px) {
             body { padding: 0; }
             .report { padding: 24px 18px; }
+            .institutional-header { grid-template-columns: 48px 1fr; gap: 10px; }
+            .institutional-logo { width: 48px; height: 48px; }
+            .institutional-name { font-size: 11px; }
             .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
         @media (max-width: 420px) {
@@ -134,12 +141,12 @@ export class ClinicalHistoryPdfService {
 </head>
 <body>
     <main class="report">
-        <div class="running-header">${this.escapeHtml(patientName)} · Identificación: ${this.escapeHtml(patientId)} · H.C.: ${this.escapeHtml(clinicalRecordNumber || 'No registrada')}</div>
+        <img class="report-watermark" src="${this.escapeHtml(logoUrl)}" alt="" aria-hidden="true">
+        <header class="institutional-header">
+            <img class="institutional-logo" src="${this.escapeHtml(logoUrl)}" alt="Logotipo de Psicoinner">
+            <h1 class="institutional-name">${this.escapeHtml(institutionName)}</h1>
+        </header>
         <header class="report-header">
-            <div class="brand">
-                <span class="brand-mark" aria-hidden="true">P</span>
-                <span class="brand-name">${this.escapeHtml(establishment || 'Establecimiento de salud')}</span>
-            </div>
             <h1 class="report-title">${this.escapeHtml(title)}</h1>
             <section class="general-section" aria-label="Datos generales y filiación">
                 <h2 class="section-title">${this.escapeHtml(generalSectionTitle)}</h2>
@@ -156,7 +163,12 @@ export class ClinicalHistoryPdfService {
             .slice(1)
             .map((section) => this.renderSection(section))
             .join('')}
-        <footer class="report-footer">Confidencial · Información clínica protegida · Generado: ${this.escapeHtml(generatedAt)}</footer>
+        <footer class="report-footer">
+            <p><strong>Dirección:</strong> ${this.escapeHtml(address)}</p>
+            <p><strong>Teléfonos:</strong> ${this.escapeHtml(phoneNumbers)}</p>
+            <p><strong>E-mail:</strong> ${this.escapeHtml(email)}</p>
+            <p>Documento confidencial · Generado: ${this.escapeHtml(generatedAt)}</p>
+        </footer>
     </main>
 </body>
 </html>`;

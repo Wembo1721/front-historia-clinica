@@ -1,5 +1,5 @@
 import { Component, computed, effect, ElementRef, inject, OnDestroy, OnInit } from '@angular/core';
-import { NavigationEnd, Router, RouterModule } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
 import { filter, Subject, takeUntil } from 'rxjs';
 import { AppMenu } from './app.menu';
 import { LayoutService } from '@/app/layout/service/layout.service';
@@ -7,12 +7,8 @@ import { LayoutService } from '@/app/layout/service/layout.service';
 @Component({
     selector: 'app-sidebar',
     standalone: true,
-    imports: [AppMenu, RouterModule],
-    template: `
-        <div class="layout-sidebar">
-            <app-menu></app-menu>
-        </div>
-    `
+    imports: [AppMenu],
+    template: `<app-menu></app-menu>`
 })
 export class AppSidebar implements OnInit, OnDestroy {
     layoutService = inject(LayoutService);

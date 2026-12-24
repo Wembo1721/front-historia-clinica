@@ -1,0 +1,47 @@
+<aside class="layout-sidebar psicoinner-sidebar" aria-label="Navegación principal">
+    <div class="sidebar-search">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        <input type="search" placeholder="Buscar opción..." aria-label="Buscar opción del menú" [value]="searchTerm()" (input)="onSearchChange($event)" />
+    </div>
+
+    <nav class="sidebar-navigation">
+        <h2 class="menu-heading">MENÚ PRINCIPAL</h2>
+
+        <a class="home-link" [routerLink]="homeLink.routerLink" routerLinkActive="active-route" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
+            <i [class]="homeLink.icon" aria-hidden="true"></i>
+            <span>{{ homeLink.label }}</span>
+        </a>
+
+        <div class="section-list">
+            @for (section of filteredSections(); track section.id) {
+                <section class="menu-section">
+                    <button
+                        type="button"
+                        class="section-toggle"
+                        [class.section-active]="isExpanded(section.id)"
+                        [attr.aria-expanded]="isExpanded(section.id)"
+                        [attr.aria-controls]="'submenu-' + section.id"
+                        (click)="toggleSection(section.id)"
+                    >
+                        <i [class]="section.icon" aria-hidden="true"></i>
+                        <span>{{ section.label }}</span>
+                        <i class="pi section-chevron" [ngClass]="isExpanded(section.id) ? 'pi-chevron-up' : 'pi-chevron-down'" aria-hidden="true"></i>
+                    </button>
+
+                    @if (isExpanded(section.id)) {
+                        <div class="submenu" [id]="'submenu-' + section.id">
+                            @for (item of section.items; track item.routerLink) {
+                                <a class="submenu-item" [routerLink]="item.routerLink" routerLinkActive="active-route" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
+                                    <i [class]="item.icon" aria-hidden="true"></i>
+                                    <span>{{ item.label }}</span>
+                                </a>
+                            }
+                        </div>
+                    }
+                </section>
+            } @empty {
+                <p class="empty-search">No se encontraron opciones.</p>
+            }
+        </div>
+    </nav>
+</aside>

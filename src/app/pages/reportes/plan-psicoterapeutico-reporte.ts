@@ -304,7 +304,7 @@ export class PlanPsicoterapeuticoReportePage implements OnDestroy {
             { title: 'Plan psicoterapéutico', fields: planFields },
             { title: 'Sesiones planificadas', fields: [], groups: sessionGroups }
         ];
-        return this.reportService.generateHtml('REPORTE DE PLAN PSICOTERAPÉUTICO', patientName, paciente.cedula || 'No registrada', 'No aplica', 'Psicoinner NS', sections, 'Datos del paciente');
+        return this.reportService.generateHtml('REPORTE DE PLAN PSICOTERAPÉUTICO', patientName, paciente.cedula || 'No registrada', 'No aplica', sections, 'Datos del paciente');
     }
 
     private calculateAge(birthDate: string): string {

@@ -574,8 +574,7 @@ export class HistoriaClinicaReportePage implements OnDestroy {
         }
 
         const clinicalRecordNumber = firstForm?.datos.formData['clinicalRecordNumber'] || '';
-        const establishment = firstForm?.datos.formData['establishment'] || 'Psicoinner NS';
-        return this.clinicalHistoryPdfService.generateHtml('REPORTE DE HISTORIA CLÍNICA', patientName, patientId, clinicalRecordNumber, establishment, sections);
+        return this.clinicalHistoryPdfService.generateHtml('REPORTE DE HISTORIA CLÍNICA', patientName, patientId, clinicalRecordNumber, sections);
     }
 
     private formatDate(value: string | undefined): string {

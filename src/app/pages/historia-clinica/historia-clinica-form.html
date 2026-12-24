@@ -227,8 +227,8 @@
                             @if (field.type === 'textarea') {
                             <textarea class="clinical-control" [id]="field.key" [(ngModel)]="data[field.key]"></textarea>
                             } @else if (field.type === 'select') {
-                            <select class="clinical-control" [id]="field.key" [(ngModel)]="data[field.key]">
-                                <option value="">Seleccionar</option>
+                            <select class="clinical-control" [id]="field.key" [(ngModel)]="data[field.key]" placeholder="Seleccionar">
+                                <option value="" disabled hidden>Seleccionar</option>
                                 @for (option of field.options; track option) {
                                 <option [value]="option">{{ option }}</option>
                                 }

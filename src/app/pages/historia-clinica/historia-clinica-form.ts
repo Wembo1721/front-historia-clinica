@@ -582,15 +582,15 @@ export class HistoriaClinicaFormPage implements DoCheck, OnDestroy {
             ]
         },
         {
-            title: '5) Examen de funciones: memoria y orientación',
+            title: 'Memoria y orientación',
             fields: [
                 { key: 'orientationTime', label: 'Ubicación en tiempo', type: 'select', options: ['Sí', 'No'] },
                 { key: 'orientationSpace', label: 'Ubicación en espacio', type: 'select', options: ['Sí', 'No'] },
                 { key: 'orientationPerson', label: 'Ubicación en persona', type: 'select', options: ['Sí', 'No'] },
-                { key: 'consciousness', label: 'Conciencia' },
-                { key: 'dominantEar', label: 'Dominancia de oído' },
-                { key: 'dominantHand', label: 'Dominancia de manos' },
-                { key: 'dominantFoot', label: 'Dominancia de pies' },
+                { key: 'consciousness', label: 'Conciencia', type: 'select', options: ['Sí', 'No'] },
+                { key: 'dominantEar', label: 'Dominancia de oído',type: 'select', options: ['Izquierdo', 'Derecho'] },
+                { key: 'dominantHand', label: 'Dominancia de manos', type: 'select', options: ['Izquierdo', 'Derecho'] },
+                { key: 'dominantFoot', label: 'Dominancia de pies', type: 'select', options: ['Izquierdo', 'Derecho'] },
                 { key: 'orientationObservations', label: 'Alguna observación', type: 'textarea', wide: true }
             ]
         },
@@ -608,33 +608,25 @@ export class HistoriaClinicaFormPage implements DoCheck, OnDestroy {
         {
             title: 'Lenguaje receptivo',
             fields: [
-                { key: 'receptiveLanguage', label: 'Ejecución de órdenes verbales y escritas', type: 'textarea' },
-                { key: 'receptiveLanguageDifficulties', label: 'Dificultades', type: 'textarea' }
+                { key: 'receptiveLanguage', label: 'Ejecución de órdenes verbales y escritas',type: 'select', options: ['Acorde', 'No Acorde'] },
+                //{ key: 'receptiveLanguageDifficulties', label: 'Dificultades', type: 'textarea' }
             ]
         },
         {
             title: 'Lenguaje expresivo',
             fields: [
-                { key: 'expressiveLanguage', label: 'Dificultad en torno al habla', type: 'textarea' },
-                { key: 'expressiveLanguageDifficulties', label: 'Dificultades', type: 'textarea' }
+                { key: 'expressiveLanguage', label: 'Dificultad en torno al habla', type: 'select', options: ['Acorde', 'No Acorde']  },
+                //{ key: 'expressiveLanguageDifficulties', label: 'Dificultades', type: 'textarea' }
             ]
         },
         {
             title: 'Praxis',
             fields: [
-                { key: 'praxisTask', label: 'Tarea motora de cara y extremidades', type: 'textarea' },
-                { key: 'praxisDifficulties', label: 'Dificultades', type: 'textarea' }
+                { key: 'praxisTask', label: 'Tarea motora de cara y extremidades', type: 'select', options: ['Acorde', 'No Acorde']   },
+                //{ key: 'praxisDifficulties', label: 'Dificultades', type: 'textarea' }
             ]
         },
-        {
-            title: 'Gnosia',
-            fields: [
-                { key: 'stereognosis', label: 'Estereognosis: identificar un objeto con ojos cerrados', type: 'textarea', wide: true },
-                { key: 'stereognosisDifficulties', label: 'Dificultades', type: 'textarea' },
-                { key: 'graphesthesia', label: 'Grafestesia: reconocimiento de signos sobre la piel', type: 'textarea', wide: true },
-                { key: 'graphesthesiaDifficulties', label: 'Dificultades', type: 'textarea' }
-            ]
-        },
+        
         { title: '6) Trastornos mentales o enfermedades importantes', fields: [{ key: 'disorders', label: 'Detalle', type: 'textarea', wide: true }] },
         { title: '7) Antecedentes psicológicos o psiquiátricos', fields: [{ key: 'psychologicalHistory', label: 'Detalle', type: 'textarea', wide: true }] },
         { title: '8) Instrumentos aplicados', fields: [{ key: 'appliedInstruments', label: 'Instrumentos y resultados', type: 'textarea', wide: true }] },
@@ -651,7 +643,7 @@ export class HistoriaClinicaFormPage implements DoCheck, OnDestroy {
 
     get anamnesisStages(): FormBlock[] {
         const firstStageIndex = this.blocks.findIndex((block) => block.title === 'Etapa prenatal');
-        const examinationIndex = this.blocks.findIndex((block) => block.title === '5) Examen de funciones: memoria y orientación');
+        const examinationIndex = this.blocks.findIndex((block) => block.title === 'Memoria y orientación');
         return this.blocks.slice(firstStageIndex, examinationIndex);
     }
 
@@ -704,7 +696,7 @@ export class HistoriaClinicaFormPage implements DoCheck, OnDestroy {
     }
 
     get examinationBlocks(): FormBlock[] {
-        const firstExaminationIndex = this.blocks.findIndex((block) => block.title === '5) Examen de funciones: memoria y orientación');
+        const firstExaminationIndex = this.blocks.findIndex((block) => block.title === 'Memoria y orientación');
         const disordersIndex = this.blocks.findIndex((block) => block.title === '6) Trastornos mentales o enfermedades importantes');
         return this.blocks.slice(firstExaminationIndex, disordersIndex);
     }
