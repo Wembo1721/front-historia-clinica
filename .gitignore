@@ -1,43 +1,63 @@
-# See https://docs.github.com/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
+# Angular build output and caches
+/dist/
+/tmp/
+/out-tsc/
+/bazel-out/
+/.angular/
+/coverage/
+/node_modules/
+/typings/
 
-# Compiled output
-/dist
-/tmp
-/out-tsc
-/bazel-out
+# Logs and process artifacts
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+testem.log
+*.pid
+*.pid.lock
+*.seed
 
-# Node
-/node_modules
-npm-debug.log
-yarn-error.log
+# Local environment files and credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
 
 # IDEs and editors
 .idea/
+*.iml
 .project
 .classpath
 .c9/
 *.launch
 .settings/
 *.sublime-workspace
-
-# Visual Studio Code
+.history/
 .vscode/*
 !.vscode/settings.json
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
-.history/*
 
-# Miscellaneous
-/.angular/cache
-.sass-cache/
-/connect.lock
-/coverage
-/libpeerconnection.log
-testem.log
-/typings
-.vscode
-
-# System files
+# Operating systems
 .DS_Store
+.AppleDouble
+.LSOverride
 Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Local caches and temporary files
+.sass-cache/
+.nyc_output/
+*.tsbuildinfo
+*.swp
+*.swo
+*~
+/connect.lock
